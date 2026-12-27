@@ -1,46 +1,58 @@
 @import "tailwindcss";
 
-/* Unified SORA Art Direction — Plum #32212F · Cream #EBDDD0 · Apricot #F0A875
-   Display: Fraunces · Body/UI/Numbers: Instrument Sans (no monospace, no navy/bronze/gold) */
+/* Unified SORA Dusk Art Direction
+   Dark Plum: #1C121B · Cream: #EBDDD0 · Apricot Accent: #F0A875
+   Type: Hanken Grotesk (200–300 display, 400 body/UI/numbers — zero navy/bronze/gold) */
 :root {
+  --surface-dusk: #1c121b;
+  --surface-dusk-soft: #261924;
   --surface-paper: #ebddd0;
   --surface-plinth: #c7b09e;
   --surface-white: #f5ebe1;
   --ink-black: #32212f;
   --ink-strong: #32212f;
   --ink-secondary: #5a4252;
+  --ink-cream: #ebddd0;
   --accent-apricot: #f0a875;
   --hairline: rgba(50, 33, 47, 0.16);
   --hairline-strong: rgba(50, 33, 47, 0.36);
+  --hairline-light: rgba(235, 221, 208, 0.18);
+  --hairline-light-strong: rgba(235, 221, 208, 0.38);
 }
 
 @theme inline {
+  --color-dusk: var(--surface-dusk);
+  --color-dusk-soft: var(--surface-dusk-soft);
   --color-paper: var(--surface-paper);
   --color-plinth: var(--surface-plinth);
+  --color-cream: var(--ink-cream);
   --color-ink: var(--ink-black);
   --color-ink-strong: var(--ink-strong);
   --color-ink-secondary: var(--ink-secondary);
   --color-apricot: var(--accent-apricot);
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-sans: var(--font-instrument-sans), Arial, Helvetica, sans-serif;
+  --color-hairline-light: var(--hairline-light);
+  --color-hairline-light-strong: var(--hairline-light-strong);
+  --font-display: var(--font-hanken-grotesk), Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-hanken-grotesk), Arial, Helvetica, sans-serif;
 }
 
 html {
-  background: var(--surface-paper);
-  color: var(--ink-black);
-  font-family: var(--font-instrument-sans), Arial, Helvetica, sans-serif;
+  background: var(--surface-dusk);
+  color: var(--ink-cream);
+  font-family: var(--font-hanken-grotesk), Arial, Helvetica, sans-serif;
   font-size: 16px;
   scroll-behavior: auto;
   overflow-x: clip;
 }
 
 body {
-  background: var(--surface-paper);
-  color: var(--ink-black);
-  font-family: var(--font-instrument-sans), Arial, Helvetica, sans-serif;
+  background: var(--surface-dusk);
+  color: var(--ink-cream);
+  font-family: var(--font-hanken-grotesk), Arial, Helvetica, sans-serif;
   font-size: 14px;
+  font-weight: 400;
   line-height: 1.5;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
@@ -48,10 +60,9 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-fraunces), Georgia, serif;
-  font-weight: 400;
-  font-variation-settings: "SOFT" 45, "WONK" 0;
-  letter-spacing: -0.025em;
+  font-family: var(--font-hanken-grotesk), Arial, Helvetica, sans-serif;
+  font-weight: 200;
+  letter-spacing: -0.028em;
 }
 
 .tabular-nums {

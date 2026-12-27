@@ -19,8 +19,39 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uGround;
   uniform vec3 uSunDir;
   uniform vec3 uSunGlow;
+  uniform vec3 uCloudTint;
+  uniform float uCloudStrength;
+  uniform float uStarStrength;
   uniform float uSkipOutput;
   varying vec3 vWorldDir;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  float fbm(vec2 p) {
+    float val = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 4; i++) {
+      val += amp * noise(p);
+      p = p * 2.04 + vec2(3.7, 1.9);
+      amp *= 0.5;
+    }
+    return val;
+  }
 
   void main() {
     vec3 dir = normalize(vWorldDir);
@@ -28,17 +59,42 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     vec3 sky;
     if (h >= 0.0) {
-      float tLow = smoothstep(0.0, 0.16, h);
-      float tHigh = smoothstep(0.11, 0.46, h);
+      float tLow = smoothstep(0.0, 0.17, h);
+      float tHigh = smoothstep(0.11, 0.48, h);
       sky = mix(uHorizon, uMid, tLow);
       sky = mix(sky, uZenith, tHigh);
     } else {
       sky = mix(uHorizon, uGround, smoothstep(0.0, -0.35, h));
     }
 
+    // Subtle soft atmospheric horizon glow from the fading dusk sun
     float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-    float halo = pow(sunDot, 10.0) * 0.24 + pow(sunDot, 42.0) * 0.16;
+    float halo = pow(sunDot, 7.0) * 0.2 + pow(sunDot, 36.0) * 0.14;
     sky += uSunGlow * halo;
+
+    // Lightweight painted wispy dusk clouds (2D dome FBM — zero volumetric raymarching)
+    if (uCloudStrength > 0.01 && h > 0.02) {
+      vec2 cloudUv = dir.xz / (h + 0.24) * vec2(1.25, 1.85) + vec2(1.8, -0.6);
+      float n = fbm(cloudUv * 1.15);
+      float n2 = fbm(cloudUv * 2.5 + vec2(5.2, 2.8));
+      float cloudMask = smoothstep(0.38, 0.72, n * 0.68 + n2 * 0.32);
+      float horizonFade = smoothstep(0.02, 0.12, h) * (1.0 - smoothstep(0.42, 0.8, h));
+      float alpha = cloudMask * horizonFade * uCloudStrength;
+      vec3 litCloud = mix(uCloudTint, uSunGlow * 0.78, pow(sunDot, 2.2) * 0.4 + (1.0 - smoothstep(0.04, 0.24, h)) * 0.42);
+      sky = mix(sky, litCloud, alpha);
+    }
+
+    // Subtle crisp pinprick twilight stars high near the zenith
+    if (uStarStrength > 0.01 && h > 0.16) {
+      vec2 starGrid = floor((dir.xz / (h + 0.2)) * 95.0);
+      float rnd = hash21(starGrid);
+      if (rnd > 0.992) {
+        vec2 cellUv = fract((dir.xz / (h + 0.2)) * 95.0) - 0.5;
+        float dist = length(cellUv);
+        float twinkle = smoothstep(0.32, 0.02, dist) * smoothstep(0.16, 0.42, h);
+        sky += vec3(0.95, 0.88, 0.84) * twinkle * uStarStrength * ((rnd - 0.992) * 120.0);
+      }
+    }
 
     gl_FragColor = vec4(sky, 1.0);
 
@@ -56,25 +112,45 @@ export interface SkyPalette {
   ground: string;
   sunGlow: string;
   sunDir: [number, number, number];
+  cloudTint?: string;
+  cloudStrength?: number;
+  starStrength?: number;
 }
 
-export const SKY_PRESETS: Record<"tower" | "cantilever" | "about", SkyPalette> = {
+export const SKY_PRESETS: Record<"duskHero" | "tower" | "cantilever" | "about", SkyPalette> = {
+  duskHero: {
+    // Rich moody plum twilight (#1C121B) with visible soft wispy clouds & faint zenith stars
+    zenith: "#140D14",
+    mid: "#261826",
+    horizon: "#4E3040",
+    ground: "#181018",
+    sunGlow: "#D98A62",
+    sunDir: [16, 3.8, -14],
+    cloudTint: "#4E3548",
+    cloudStrength: 0.62,
+    starStrength: 0.52,
+  },
   tower: {
-    zenith: "#261624",
-    mid: "#5E394A",
-    horizon: "#F0A875",
-    ground: "#3D2837",
-    sunGlow: "#F6C399",
-    sunDir: [14, 5.5, -10],
+    zenith: "#140D14",
+    mid: "#2B1B29",
+    horizon: "#523240",
+    ground: "#181018",
+    sunGlow: "#E5986D",
+    sunDir: [14, 4.4, -10],
+    cloudTint: "#4A3142",
+    cloudStrength: 0.36,
+    starStrength: 0.35,
   },
   cantilever: {
-    // Deeper high-ridge twilight plum with crisper pale-peach horizon glow
     zenith: "#1D121C",
     mid: "#4B3042",
     horizon: "#E8AC82",
     ground: "#2F1E2B",
     sunGlow: "#F2C6A0",
     sunDir: [16, 4.8, 7],
+    cloudTint: "#5B3B4D",
+    cloudStrength: 0.2,
+    starStrength: 0.15,
   },
   about: {
     zenith: "#2C1B29",
@@ -83,6 +159,9 @@ export const SKY_PRESETS: Record<"tower" | "cantilever" | "about", SkyPalette> =
     ground: "#3E2937",
     sunGlow: "#F0BFA0",
     sunDir: [10, 6.5, -10],
+    cloudTint: "#6E4A59",
+    cloudStrength: 0.18,
+    starStrength: 0.1,
   },
 };
 
@@ -92,12 +171,12 @@ interface GoldenHourSkyProps {
 }
 
 /**
- * Authored regional gradient sky dome shared across SORA projects & routes.
- * Strictly zero volumetric clouds.
+ * Authored twilight sky dome with lightweight 2D FBM wispy clouds and subtle zenith stars.
+ * Zero volumetric raymarching — fast on both desktop and mid-range mobile.
  */
 export function GoldenHourSky({
   bloomActive,
-  palette = SKY_PRESETS.tower,
+  palette = SKY_PRESETS.duskHero,
 }: GoldenHourSkyProps) {
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
@@ -113,6 +192,9 @@ export function GoldenHourSky({
         uGround: { value: new THREE.Color(palette.ground) },
         uSunDir: { value: new THREE.Vector3(...palette.sunDir).normalize() },
         uSunGlow: { value: new THREE.Color(palette.sunGlow) },
+        uCloudTint: { value: new THREE.Color(palette.cloudTint ?? "#3E2939") },
+        uCloudStrength: { value: palette.cloudStrength ?? 0.35 },
+        uStarStrength: { value: palette.starStrength ?? 0.3 },
         uSkipOutput: { value: bloomActive ? 1.0 : 0.0 },
       },
     });
@@ -127,7 +209,7 @@ export function GoldenHourSky({
   return (
     <mesh
       name="golden-hour-sky-dome"
-      scale={[85, 85, 85]}
+      scale={[88, 88, 88]}
       raycast={() => null}
       renderOrder={-10}
     >

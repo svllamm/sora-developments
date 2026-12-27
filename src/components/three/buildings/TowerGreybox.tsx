@@ -150,11 +150,12 @@ export function TowerGreybox() {
   const isProjects = routeMode === "projects";
   const isAbout = routeMode === "about";
   const isContact = routeMode === "contact";
+  const isHome = routeMode === "home";
   const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
   const goldenMode = isSoraGoldenMode(routeMode, activeProjectSlug);
-  const slabColor = goldenMode ? "#F4EAE0" : "#ECECE7";
-  const podiumColor = goldenMode ? "#EBDCCF" : "#E0E0DA";
-  const edgeHex = goldenMode ? "#32212F" : lighting.edgeColor;
+  const slabColor = isHome ? "#CBB9AE" : goldenMode ? "#F4EAE0" : "#ECECE7";
+  const podiumColor = isHome ? "#BCA79C" : goldenMode ? "#EBDCCF" : "#E0E0DA";
+  const edgeHex = isHome ? "#F0A875" : goldenMode ? "#32212F" : lighting.edgeColor;
 
   // Pre-compute cumulative floor elevations and shared unit geometries
   const { floorSpecs, unitBoxGeo, unitEdgeGeo, planGeo, planAccentGeo, hatchTexture } =
@@ -321,12 +322,16 @@ export function TowerGreybox() {
       ? 0.55
       : isDetail || isProjects
       ? 0.35
-      : 1 - smoothstep(0.1, 0.5, p) * 0.58;
+      : p < 0.14
+      ? 0
+      : p < 0.25
+      ? smoothstep(0.14, 0.21, p)
+      : 1 - smoothstep(0.32, 0.62, p) * 0.68;
     if (floorPlanMatRef.current) {
-      floorPlanMatRef.current.opacity = (isContact ? 0.38 : 0.24) * planFade;
+      floorPlanMatRef.current.opacity = (isHome ? 0.42 : isContact ? 0.38 : 0.24) * planFade;
     }
     if (floorPlanAccentMatRef.current) {
-      floorPlanAccentMatRef.current.opacity = (isContact ? 0.96 : 0.88) * planFade;
+      floorPlanAccentMatRef.current.opacity = (isHome ? 0.98 : isContact ? 0.96 : 0.88) * planFade;
     }
 
     // 2. Floor slabs per route mode
@@ -382,10 +387,20 @@ export function TowerGreybox() {
       }
 
       if (!isDetail && !isProjects) {
+        // 00 Hero (p < 0.145): full lit tower standing tall over the dusk waterfront
+        // 01 Plan (p ~ 0.25): retracted cleanly so glowing apricot blueprint shines pure
+        // 02-04 (p > 0.30): flush-stacked extrusion rising into full Horizon tower
         const t = i / Math.max(1, count - 1);
-        const start = 0.06 + t * 0.28;
-        const end = start + 0.14;
-        const localP = smoothstep(start, end, p);
+        let localP: number;
+        if (p < 0.145) {
+          localP = 1;
+        } else if (p < 0.29) {
+          localP = 0;
+        } else {
+          const start = 0.3 + t * 0.28;
+          const end = start + 0.12;
+          localP = smoothstep(start, end, p);
+        }
 
         if (localP <= 0.003) {
           runtime.group.visible = false;
@@ -551,7 +566,13 @@ export function TowerGreybox() {
       }
       const ctx = contextMasses[i];
       const localP =
-        isDetail || isProjects ? 1 : smoothstep(0.52 + i * 0.035, 0.7 + i * 0.035, p);
+        isDetail || isProjects
+          ? 1
+          : p < 0.145
+          ? 1
+          : p < 0.54
+          ? 0
+          : smoothstep(0.6 + i * 0.03, 0.78 + i * 0.03, p);
       if (localP <= 0.003) {
         grp.visible = false;
         continue;
@@ -587,21 +608,21 @@ export function TowerGreybox() {
 
   return (
     <group name="sora-one-tower">
-      {/* Grounded 2D floorplan drawing */}
+      {/* Grounded 2D floorplan drawing (glowing apricot on dark #1C121B Home ground) */}
       <lineSegments geometry={planGeo}>
         <lineBasicMaterial
           ref={floorPlanMatRef}
-          color={lighting.edgeColor}
+          color={isHome ? "#F0A875" : lighting.edgeColor}
           transparent
-          opacity={0.24}
+          opacity={isHome ? 0.42 : 0.24}
         />
       </lineSegments>
       <lineSegments geometry={planAccentGeo}>
         <lineBasicMaterial
           ref={floorPlanAccentMatRef}
-          color={lighting.edgeColor}
+          color={isHome ? "#F6B98D" : lighting.edgeColor}
           transparent
-          opacity={0.88}
+          opacity={isHome ? 0.98 : 0.88}
         />
       </lineSegments>
 
@@ -797,7 +818,7 @@ export function TowerGreybox() {
         </group>
       )}
 
-      {/* Urban context blocks — deeper muted plum-mauve horizon silhouettes */}
+      {/* Urban context blocks — atmospheric dusk silhouettes (Home) or muted mauve (Day/Projects) */}
       {contextMasses.map((ctx, idx) => (
         <group
           key={`ctx-${idx}`}
@@ -808,16 +829,16 @@ export function TowerGreybox() {
         >
           <mesh geometry={unitBoxGeo} receiveShadow>
             <meshStandardMaterial
-              color={goldenMode ? "#6F5864" : "#DCDCD7"}
+              color={isHome ? "#2E202D" : goldenMode ? "#6F5864" : "#DCDCD7"}
               roughness={0.96}
               metalness={0}
             />
           </mesh>
           <lineSegments geometry={unitEdgeGeo}>
             <lineBasicMaterial
-              color={edgeHex}
+              color={isHome ? "#593F53" : edgeHex}
               transparent
-              opacity={goldenMode ? 0.2 : 0.09}
+              opacity={isHome ? 0.22 : goldenMode ? 0.2 : 0.09}
             />
           </lineSegments>
         </group>

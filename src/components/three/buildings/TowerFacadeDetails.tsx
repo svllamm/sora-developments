@@ -146,7 +146,7 @@ export function TowerFacadeDetails({
       if (goldenMode) {
         const bayW = gW / nx;
         const bayD = gD / nz;
-        const litProb = isPodium ? 0.62 : isCrown ? 0.55 : 0.32;
+        const litProb = isPodium ? 0.72 : isCrown ? 0.62 : 0.44;
         for (let b = 0; b < nx; b++) {
           const cx = -gW / 2 + bayW * (b + 0.5);
           for (const signZ of [-1, 1]) {
@@ -560,7 +560,7 @@ export function TowerFacadeDetails({
         />
       </instancedMesh>
 
-      {/* Subtle warm apricot interior windows (dialed back so facade detailing stays sharp) */}
+      {/* Warm apricot interior windows — luminous HDR at twilight so the tower glows from within */}
       {goldenMode && data.litPanes.length > 0 && (
         <instancedMesh
           ref={litPaneRef}
@@ -569,11 +569,11 @@ export function TowerFacadeDetails({
           raycast={() => null}
         >
           <meshStandardMaterial
-            color="#E8B88E"
+            color="#F5CFA8"
             emissive="#F0A875"
-            emissiveIntensity={0.68}
-            toneMapped
-            roughness={0.35}
+            emissiveIntensity={1.58}
+            toneMapped={false}
+            roughness={0.32}
           />
         </instancedMesh>
       )}

@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { scrollState } from "@/lib/scrollRef";
+import { useSceneStore } from "@/store/useSceneStore";
 
 interface PlinthProps {
   color: string;
@@ -12,8 +15,9 @@ interface PlinthProps {
 
 /**
  * Shared architectural plinth and hairline drafting grid.
- * In Golden Hour mode, extends full-bleed to the horizon so Chapter 01
- * never shows hard plinth corners behind the top-left display headline.
+ * On Home, the drafting grid is hidden during 00 Hero & 04 Horizon so the real
+ * dusk waterfront/city environment looks photorealistic, and lights up cleanly
+ * in glowing apricot for 01 Plan & 02 Extrude.
  */
 export function Plinth({
   color,
@@ -21,6 +25,9 @@ export function Plinth({
   shadowOpacity = 0.18,
   fullBleed = false,
 }: PlinthProps) {
+  const routeMode = useSceneStore((s) => s.routeMode);
+  const gridMatRef = useRef<THREE.LineBasicMaterial | null>(null);
+
   const { gridGeometry, borderGeometry } = useMemo(() => {
     const size = fullBleed ? 48 : 18;
     const half = size / 2;
@@ -49,13 +56,27 @@ export function Plinth({
     };
   }, [gridGeometry, borderGeometry]);
 
+  useFrame(() => {
+    if (!gridMatRef.current) return;
+    if (routeMode === "home") {
+      const p = scrollState.smoothProgress;
+      // Pure dusk waterfront in Hero (p < 0.14) and Horizon (p > 0.72); crisp glowing grid in Plan/Extrude
+      if (p < 0.145 || p > 0.76) {
+        gridMatRef.current.opacity = 0;
+      } else if (p < 0.38) {
+        gridMatRef.current.opacity = 0.16;
+      } else {
+        gridMatRef.current.opacity = 0.08;
+      }
+    } else {
+      gridMatRef.current.opacity = fullBleed ? 0.11 : 0.09;
+    }
+  });
+
   return (
     <group name="architectural-plinth">
       {/* Main plinth / full-bleed ground plane (top surface sits precisely at y = 0) */}
-      <mesh
-        position={[0, -0.21, 0]}
-        receiveShadow
-      >
+      <mesh position={[0, -0.21, 0]} receiveShadow>
         <boxGeometry args={[fullBleed ? 120 : 18, 0.42, fullBleed ? 120 : 18]} />
         <meshStandardMaterial color={color} roughness={0.94} metalness={0} />
       </mesh>
@@ -67,9 +88,14 @@ export function Plinth({
         </lineSegments>
       )}
 
-      {/* Hairline drafting grid */}
+      {/* Hairline drafting grid (fades off on dusk Hero/Horizon, luminous apricot on 01 Plan) */}
       <lineSegments geometry={gridGeometry}>
-        <lineBasicMaterial color={edgeColor} transparent opacity={fullBleed ? 0.11 : 0.09} />
+        <lineBasicMaterial
+          ref={gridMatRef}
+          color={edgeColor}
+          transparent
+          opacity={routeMode === "home" ? 0 : fullBleed ? 0.11 : 0.09}
+        />
       </lineSegments>
 
       {/* Extended shadow catcher plane */}

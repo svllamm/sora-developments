@@ -18,19 +18,19 @@ export function scrollToChapter(index: number, reducedMotion: boolean): void {
     document.documentElement.scrollHeight - window.innerHeight
   );
   const top =
-    index === 3
+    index === 4
       ? maxScroll
       : el
       ? Math.min(maxScroll, Math.max(0, el.getBoundingClientRect().top + window.scrollY))
-      : Math.round(maxScroll * ([0, 1 / 3, 2 / 3, 1][index] ?? 0));
+      : Math.round(maxScroll * ([0, 0.25, 0.5, 0.75, 1][index] ?? 0));
 
   if (activeLenis) {
     // Re-measure document height in case viewport/route changed since Lenis mounted
     activeLenis.resize();
-    const target = index === 3 ? activeLenis.limit : Math.min(activeLenis.limit, top);
+    const target = index === 4 ? activeLenis.limit : Math.min(activeLenis.limit, top);
     activeLenis.scrollTo(target, {
       immediate: reducedMotion,
-      duration: reducedMotion ? 0 : 0.75,
+      duration: reducedMotion ? 0 : 0.85,
       force: true,
     });
     return;

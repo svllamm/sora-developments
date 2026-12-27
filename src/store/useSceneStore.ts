@@ -9,7 +9,7 @@ export type SheetMode = "closed" | "peek" | "expanded";
 interface SceneState {
   routeMode: RouteMode;
   activeProjectSlug: string;
-  activeChapter: 0 | 1 | 2 | 3;
+  activeChapter: 0 | 1 | 2 | 3 | 4;
 
   // Interactive Project Details state (Phase 1B)
   selectedFloorIndex: number | null;
@@ -39,7 +39,7 @@ interface SceneState {
 
   setRouteMode: (mode: RouteMode) => void;
   setActiveProjectSlug: (slug: string) => void;
-  setActiveChapter: (chapter: 0 | 1 | 2 | 3) => void;
+  setActiveChapter: (chapter: 0 | 1 | 2 | 3 | 4) => void;
   setContactPlanCompleted: (completed: boolean) => void;
   selectFloor: (floorIndex: number | null) => void;
   setHoveredFloor: (floorIndex: number | null) => void;

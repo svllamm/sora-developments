@@ -10,6 +10,7 @@ import { DevFpsCounter, PerfProbe } from "./DevFpsCounter";
 import { Plinth } from "./Plinth";
 import { SceneController } from "./SceneController";
 import { BuildingSwitch } from "./buildings/BuildingSwitch";
+import { DuskWaterfrontLayers } from "./DuskWaterfrontLayers";
 import { getDefaultProject, getProjectBySlug } from "@/data";
 import { StaticFallback } from "@/components/ui/StaticFallback";
 
@@ -37,6 +38,7 @@ export function PersistentCanvas() {
   const routeMode = useSceneStore((s) => s.routeMode);
   const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
 
+  const isHome = routeMode === "home";
   const activeProject =
     routeMode === "projects" || routeMode === "project-detail"
       ? getProjectBySlug(activeProjectSlug) ?? getDefaultProject()
@@ -167,11 +169,12 @@ export function PersistentCanvas() {
             >
               <SceneController />
               <Plinth
-                color="#C7B09E"
-                edgeColor="#32212F"
+                color={isHome ? "#1C121B" : "#C7B09E"}
+                edgeColor={isHome ? "#F0A875" : "#32212F"}
                 shadowOpacity={activeProject.archetype === "cantilever" ? 0.3 : 0.24}
                 fullBleed
               />
+              <DuskWaterfrontLayers />
               <BuildingSwitch />
               {process.env.NODE_ENV === "development" && <PerfProbe />}
             </PerformanceMonitor>

@@ -19,26 +19,36 @@ interface CameraKeyframe {
 }
 
 const HOME_KEYFRAMES: CameraKeyframe[] = [
+  // 00 Hero: sweeping low twilight waterfront view — tower anchored RIGHT,
+  // wide dark reflective water bay on foreground/left + lit boulevard + distant skyline + wispy dusk clouds
   {
     progress: 0.0,
+    position: new THREE.Vector3(-12.6, 3.45, 20.4),
+    target: new THREE.Vector3(-0.2, 2.15, 0.8),
+  },
+  // 01 Plan: overhead drafting table showing luminous apricot lines on dark #1C121B ground
+  {
+    progress: 0.25,
     position: new THREE.Vector3(0.05, 14.2, 2.35),
     target: new THREE.Vector3(0.0, 0.0, 0.35),
   },
-  // Chapter 02 uses the same low heroic pitch as Chapter 04 so the deep plum->apricot sky shines
+  // 02 Extrude: low heroic angle matching dusk horizon depth
   {
-    progress: 0.33,
-    position: new THREE.Vector3(10.2, 3.55, 11.8),
+    progress: 0.5,
+    position: new THREE.Vector3(10.2, 3.55, 12.2),
     target: new THREE.Vector3(0.0, 2.45, 0.0),
   },
+  // 03 Context: opposite elevated angle framed with flanking context blocks
   {
-    progress: 0.67,
-    position: new THREE.Vector3(-10.6, 4.35, 13.4),
+    progress: 0.75,
+    position: new THREE.Vector3(-10.8, 4.35, 13.8),
     target: new THREE.Vector3(0.0, 3.05, 0.0),
   },
+  // 04 Horizon: wide dusk waterfront finale
   {
     progress: 1.0,
-    position: new THREE.Vector3(9.4, 3.45, 13.6),
-    target: new THREE.Vector3(0.2, 3.15, 0.0),
+    position: new THREE.Vector3(9.8, 3.25, 14.8),
+    target: new THREE.Vector3(0.2, 2.95, 0.0),
   },
 ];
 
@@ -381,8 +391,8 @@ export function SceneController() {
     }
 
     const p = scrollState.smoothProgress;
-    const nextChapter: 0 | 1 | 2 | 3 =
-      p < 0.2 ? 0 : p < 0.52 ? 1 : p < 0.84 ? 2 : 3;
+    const nextChapter: 0 | 1 | 2 | 3 | 4 =
+      p < 0.145 ? 0 : p < 0.38 ? 1 : p < 0.63 ? 2 : p < 0.87 ? 3 : 4;
     setActiveChapter(nextChapter);
 
     sampleKeyframes(HOME_KEYFRAMES, p, desiredPos.current, desiredTarget.current);
@@ -390,21 +400,25 @@ export function SceneController() {
     const aspect = state.size.width / Math.max(1, state.size.height);
     if (aspect < 0.85) {
       const mobileScale = THREE.MathUtils.clamp(1.08 + (0.85 - aspect) * 1.15, 1.08, 1.62);
-      const bottomOffset = THREE.MathUtils.smoothstep(p, 0.55, 1.0) * 1.35;
+      const isHeroMobile = p < 0.145;
+      const bottomOffset = isHeroMobile
+        ? 1.55
+        : THREE.MathUtils.smoothstep(p, 0.62, 1.0) * 1.35;
       desiredTarget.current.y -= bottomOffset;
       desiredPos.current
         .sub(desiredTarget.current)
-        .multiplyScalar(mobileScale)
+        .multiplyScalar(isHeroMobile ? Math.min(mobileScale, 1.48) : mobileScale)
         .add(desiredTarget.current);
     } else {
-      // On Desktop Chapter 02 & Chapter 04, shift the framing target left so the tower stands cleanly
-      // on the RIGHT half of the screen, unobstructed by the left editorial cards
+      // On Desktop: shift framing target left on 00 Hero, 02 Extrude & 04 Horizon
+      // so the tower stands cleanly on the RIGHT half clear of the left editorial copy
+      const ch0Shift = (1 - THREE.MathUtils.smoothstep(p, 0.05, 0.18)) * 3.85;
       const ch2Shift =
-        THREE.MathUtils.smoothstep(p, 0.14, 0.28) *
-        (1 - THREE.MathUtils.smoothstep(p, 0.44, 0.58)) *
-        2.05;
-      const ch4Shift = THREE.MathUtils.smoothstep(p, 0.72, 1.0) * 2.55;
-      const totalShift = ch2Shift + ch4Shift;
+        THREE.MathUtils.smoothstep(p, 0.38, 0.48) *
+        (1 - THREE.MathUtils.smoothstep(p, 0.56, 0.68)) *
+        2.15;
+      const ch4Shift = THREE.MathUtils.smoothstep(p, 0.78, 1.0) * 2.55;
+      const totalShift = ch0Shift + ch2Shift + ch4Shift;
       if (totalShift > 0.001) {
         const fwdX = desiredTarget.current.x - desiredPos.current.x;
         const fwdZ = desiredTarget.current.z - desiredPos.current.z;
@@ -457,7 +471,10 @@ export function SceneController() {
     }
   });
 
-  const skyPalette = isAbout
+  const isHomeRoute = routeMode === "home";
+  const skyPalette = isHomeRoute
+    ? SKY_PRESETS.duskHero
+    : isAbout
     ? SKY_PRESETS.about
     : isCantilever
     ? SKY_PRESETS.cantilever
@@ -465,66 +482,71 @@ export function SceneController() {
 
   return (
     <>
-      <color attach="background" args={[skyPalette.horizon]} />
-      <fog attach="fog" args={[skyPalette.horizon, 24, 66]} />
+      <color attach="background" args={[isHomeRoute ? "#1C121B" : skyPalette.horizon]} />
+      <fog
+        attach="fog"
+        args={[isHomeRoute ? "#261824" : skyPalette.horizon, isHomeRoute ? 22 : 24, isHomeRoute ? 62 : 66]}
+      />
       <GoldenHourSky bloomActive={bloomActive} palette={skyPalette} />
 
-      {/* Baked single-frame studio dome matched to Golden Hour plum/apricot OR monochrome studio */}
+      {/* Baked single-frame studio dome matched to deep plum twilight (Home) or Golden Hour */}
       <Environment
         resolution={128}
         frames={1}
-        environmentIntensity={goldenMode ? 0.72 : isCantilever ? 0.44 : 0.68}
+        environmentIntensity={isHomeRoute ? 0.34 : goldenMode ? 0.72 : isCantilever ? 0.44 : 0.68}
       >
         <Lightformer
           form="rect"
-          intensity={goldenMode ? 1.8 : 2.6}
-          color={goldenMode ? "#6E4B5A" : "#FFFFFF"}
+          intensity={isHomeRoute ? 1.15 : goldenMode ? 1.8 : 2.6}
+          color={isHomeRoute ? "#442D42" : goldenMode ? "#6E4B5A" : "#FFFFFF"}
           position={[0, 12, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           scale={[32, 32, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={goldenMode ? 3.2 : 2.4}
-          color={goldenMode ? "#F4BC8E" : "#F5F5F2"}
+          intensity={isHomeRoute ? 1.65 : goldenMode ? 3.2 : 2.4}
+          color={isHomeRoute ? "#D49876" : goldenMode ? "#F4BC8E" : "#F5F5F2"}
           position={[14, 5, 14]}
           rotation={[0, -Math.PI * 0.75, 0]}
           scale={[24, 16, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={goldenMode ? 1.6 : 1.3}
-          color={goldenMode ? "#C99482" : "#DFDFDA"}
+          intensity={isHomeRoute ? 0.95 : goldenMode ? 1.6 : 1.3}
+          color={isHomeRoute ? "#7E5D72" : goldenMode ? "#C99482" : "#DFDFDA"}
           position={[-14, 5, 14]}
           rotation={[0, Math.PI * 0.75, 0]}
           scale={[24, 16, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={goldenMode ? 1.4 : 1.0}
-          color={goldenMode ? "#E6A57E" : "#CFCFC9"}
+          intensity={isHomeRoute ? 0.75 : goldenMode ? 1.4 : 1.0}
+          color={isHomeRoute ? "#A37264" : goldenMode ? "#E6A57E" : "#CFCFC9"}
           position={[0, 5, -16]}
           rotation={[0, 0, 0]}
           scale={[30, 16, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={0.55}
-          color={goldenMode ? "#4B3543" : "#9A9A94"}
+          intensity={isHomeRoute ? 0.35 : 0.55}
+          color={isHomeRoute ? "#281926" : goldenMode ? "#4B3543" : "#9A9A94"}
           position={[0, -8, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
           scale={[32, 32, 1]}
         />
       </Environment>
 
-      {/* Low warm golden-hour sun on Sora One; high-contrast monochrome on Cantilever/others */}
+      {/* Low twilight ambience on Home so lit windows & street lamps command the scene */}
       <ambientLight
-        intensity={goldenMode ? 0.24 : lighting.ambientIntensity}
-        color={goldenMode ? "#F2D5C2" : "#FFFFFF"}
+        intensity={isHomeRoute ? 0.16 : goldenMode ? 0.24 : lighting.ambientIntensity}
+        color={isHomeRoute ? "#A9899C" : goldenMode ? "#F2D5C2" : "#FFFFFF"}
       />
       <hemisphereLight
         args={
-          goldenMode
+          isHomeRoute
+            ? ["#73546A", "#1C121B", 0.38]
+            : goldenMode
             ? ["#B88284", "#4A3442", 0.52]
             : [
                 isCantilever ? "#F2F2EE" : "#F5F5F2",
@@ -537,8 +559,8 @@ export function SceneController() {
       <directionalLight
         ref={keyLightRef}
         position={isCantilever && (isDetail || isProjects) ? lighting.keyPosition : goldenSunPos}
-        intensity={isCantilever && (isDetail || isProjects) ? 3.65 : 2.85}
-        color={isCantilever && (isDetail || isProjects) ? "#F5C49E" : "#F9C79B"}
+        intensity={isHomeRoute ? 1.25 : isCantilever && (isDetail || isProjects) ? 3.65 : 2.85}
+        color={isHomeRoute ? "#DFC4C0" : isCantilever && (isDetail || isProjects) ? "#F5C49E" : "#F9C79B"}
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
         shadow-camera-left={-13}
@@ -552,11 +574,11 @@ export function SceneController() {
         shadow-radius={isCantilever ? 1.0 : 2.8}
       />
 
-      {/* Cool plum-lavender bounce fill on shadow faces for rich warm-vs-cool depth */}
+      {/* Warm apricot horizon rim bounce on Home shadow planes */}
       <directionalLight
         position={lighting.fillPosition}
-        intensity={isCantilever && (isDetail || isProjects) ? 0.36 : 0.65}
-        color="#A38294"
+        intensity={isHomeRoute ? 0.48 : isCantilever && (isDetail || isProjects) ? 0.36 : 0.65}
+        color={isHomeRoute ? "#F0A875" : "#A38294"}
       />
 
       {bloomActive && <GoldenHourBloom />}

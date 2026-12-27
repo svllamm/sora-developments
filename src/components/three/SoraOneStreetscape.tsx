@@ -340,7 +340,8 @@ export function SoraOneStreetscape() {
     };
   }, [asphalt, paver, warmGlow, contactTex, boxGeo, planeGeo, trunkGeo, crownGeo, bodyGeo, headGeo, reflectorObj]);
 
-  // Hide streetscape on Home Chapter 01, About, and Contact so drafting/wireframe studies remain pure
+  // On Home: visible during 00 Hero (p < 0.145) AND 03-04 Context/Horizon (p > 0.60);
+  // cleanly hidden during 01 Plan so the glowing apricot blueprint sits pure on dark #1C121B.
   useFrame(() => {
     if (!rootRef.current) return;
     if (hideStreetscape) {
@@ -355,24 +356,18 @@ export function SoraOneStreetscape() {
       return;
     }
     const p = scrollState.smoothProgress;
-    const reveal = smoothstep(0.45, 0.78, p);
+    const isHero = p < 0.145;
+    const reveal = isHero ? 1 : smoothstep(0.58, 0.78, p);
     rootRef.current.visible = reveal > 0.02;
     if (poolWrapRef.current) {
-      poolWrapRef.current.visible = reveal > 0.85;
+      poolWrapRef.current.visible = isHero || reveal > 0.85;
     }
-    // Avoid lingering zero-matrix glitch by simply toggling group visibility smoothly
     if (rootRef.current.visible && poleRef.current && reveal < 0.99) {
-      // Scale poles gently as street fades in
       poleRef.current.scale.set(1, reveal, 1);
     } else if (poleRef.current) {
       poleRef.current.scale.set(1, 1, 1);
     }
-    if (reveal <= 0.02 && poleRef.current) {
-      for (let i = 0; i < LAMP_SPOTS.length * 2; i++) {
-        // Keep pole matrices initialized; parent group visible=false skips rendering cleanly
-      }
-      void _zero;
-    }
+    void _zero;
   });
 
   return (
@@ -390,10 +385,11 @@ export function SoraOneStreetscape() {
         />
       </mesh>
 
-      {/* North raised cream sidewalk & curb bordering the arrival plaza */}
+      {/* North raised dusk stone sidewalk & curb bordering the arrival plaza */}
       <mesh position={[0, 0.045, 2.8]} receiveShadow>
         <boxGeometry args={[28, 0.09, 1.6]} />
         <meshStandardMaterial
+          color={routeMode === "home" ? "#8E7A76" : "#FFFFFF"}
           map={paver.map}
           normalMap={paver.normalMap}
           normalScale={new THREE.Vector2(0.45, 0.45)}
@@ -403,10 +399,11 @@ export function SoraOneStreetscape() {
         />
       </mesh>
 
-      {/* South raised cream sidewalk & curb */}
+      {/* South raised dusk stone sidewalk & waterfront promenade */}
       <mesh position={[0, 0.045, 8.15]} receiveShadow>
         <boxGeometry args={[28, 0.09, 1.9]} />
         <meshStandardMaterial
+          color={routeMode === "home" ? "#7D6A68" : "#FFFFFF"}
           map={paver.map}
           normalMap={paver.normalMap}
           normalScale={new THREE.Vector2(0.45, 0.45)}

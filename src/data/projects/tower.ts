@@ -257,6 +257,6 @@ export const towerProject: Project = {
     { position: [8.8, 0.85, -5.8], size: [2.8, 1.7, 2.6] },
     { position: [9.4, 0.55, -1.4], size: [3.0, 1.1, 2.0] },
     { position: [0.2, 0.58, -9.2], size: [5.4, 1.16, 2.0] },
-    { position: [-4.4, 0.42, 11.4], size: [3.6, 0.84, 1.9] },
+    { position: [6.8, 0.52, -8.8], size: [3.6, 1.04, 2.0] },
   ],
 };
