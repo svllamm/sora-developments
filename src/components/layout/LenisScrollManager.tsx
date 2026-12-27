@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { registerLenis } from "@/lib/scrollToChapter";
 import { useSceneStore } from "@/store/useSceneStore";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -36,6 +37,7 @@ export function LenisScrollManager() {
     });
 
     lenisRef.current = lenis;
+    registerLenis(lenis);
     lenis.on("scroll", ScrollTrigger.update);
 
     const tick = (time: number) => {
@@ -48,6 +50,7 @@ export function LenisScrollManager() {
     return () => {
       gsap.ticker.remove(tick);
       lenis.off("scroll", ScrollTrigger.update);
+      registerLenis(null);
       lenis.destroy();
       lenisRef.current = null;
     };

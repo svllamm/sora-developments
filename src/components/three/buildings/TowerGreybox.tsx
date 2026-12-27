@@ -159,7 +159,7 @@ export function TowerGreybox() {
     const p = scrollState.smoothProgress;
 
     // 1. 2D floorplan lines: full strength at Chapter 1, softer once extruded
-    const planFade = 1 - smoothstep(0.18, 0.65, p) * 0.58;
+    const planFade = 1 - smoothstep(0.10, 0.50, p) * 0.58;
     if (floorPlanMatRef.current) {
       floorPlanMatRef.current.opacity = 0.24 * planFade;
     }
@@ -167,24 +167,25 @@ export function TowerGreybox() {
       floorPlanAccentMatRef.current.opacity = 0.88 * planFade;
     }
 
-    // 2. Central structural core rises slightly ahead of the slabs
+    // 2. Central structural core rises early as Chapter 02 approaches
     if (coreMeshRef.current) {
-      const coreP = smoothstep(0.16, 0.58, p);
+      const coreP = smoothstep(0.08, 0.42, p);
       const coreH = Math.max(0.001, (totalHeight - 0.12) * coreP);
       coreMeshRef.current.visible = coreP > 0.004;
       coreMeshRef.current.scale.set(0.72, coreH, 0.64);
       coreMeshRef.current.position.set(0.05, coreH / 2, -0.02);
     }
 
-    // 3. Staggered floor-by-floor extrusion (Chapter 2: 0.18 → 0.66)
+    // 3. Staggered floor-by-floor extrusion starts early (0.09 → 0.51)
+    // so floors are visibly rising right as Chapter 02 ("02 / Extrusion") appears
     const count = floorSpecs.length;
     for (let i = 0; i < count; i++) {
       const runtime = floorRefs.current[i];
       if (!runtime || !runtime.group) continue;
       const spec = floorSpecs[i];
       const t = i / Math.max(1, count - 1);
-      const start = 0.18 + t * 0.34;
-      const end = start + 0.16;
+      const start = 0.09 + t * 0.28;
+      const end = start + 0.14;
       const localP = smoothstep(start, end, p);
 
       if (localP <= 0.003) {

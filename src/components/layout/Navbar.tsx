@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { scrollToChapter } from "@/lib/scrollToChapter";
 import { useSceneStore } from "@/store/useSceneStore";
 
 const CHAPTER_LABELS = ["Plan", "Extrude", "Context", "Horizon"] as const;
@@ -10,23 +11,7 @@ export function Navbar() {
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
 
   const jumpToChapter = (index: number) => {
-    const targetEl = document.getElementById(`chapter-${index}`);
-    if (targetEl) {
-      targetEl.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "start",
-      });
-      return;
-    }
-    const maxScroll = Math.max(
-      0,
-      document.documentElement.scrollHeight - window.innerHeight
-    );
-    const ratios = [0, 1 / 3, 2 / 3, 1];
-    window.scrollTo({
-      top: Math.round(maxScroll * (ratios[index] ?? 0)),
-      behavior: reducedMotion ? "auto" : "smooth",
-    });
+    scrollToChapter(index, reducedMotion);
   };
 
   return (
@@ -63,7 +48,7 @@ export function Navbar() {
                   <motion.span
                     layoutId="active-chapter-underline"
                     transition={{ duration: reducedMotion ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-x-0 -bottom-px h-[1.5px] bg-ink"
+                    className="pointer-events-none absolute inset-x-0 -bottom-px h-[1.5px] bg-ink"
                   />
                 )}
               </button>

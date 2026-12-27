@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { towerProject } from "@/data/projects/tower";
 import { setHomeScrollProgress } from "@/lib/scrollRef";
+import { scrollToChapter } from "@/lib/scrollToChapter";
 import { useSceneStore } from "@/store/useSceneStore";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -57,17 +58,11 @@ export function HomeExperience() {
   );
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    scrollToChapter(0, reducedMotion);
   };
 
   const scrollToNext = () => {
-    const ch1 = document.getElementById("chapter-1");
-    if (ch1) {
-      ch1.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "start",
-      });
-    }
+    scrollToChapter(1, reducedMotion);
   };
 
   return (
