@@ -76,10 +76,10 @@ export function HomeExperience() {
         />
       </div>
 
-      {/* Minimal vertical chapter indicator (desktop right edge) */}
+      {/* Minimal vertical chapter indicator (desktop right edge — clear of chapter copy via lg:pr-32) */}
       <nav
         aria-label="Home chapters"
-        className="fixed right-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 lg:flex"
+        className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 lg:flex"
       >
         {CHAPTER_NAV.map((label, idx) => {
           const active = activeChapter === idx;
@@ -93,10 +93,10 @@ export function HomeExperience() {
               className="group flex cursor-pointer items-center gap-2.5"
             >
               <span
-                className={`text-[12px] tracking-[0.18em] uppercase transition-opacity ${
+                className={`text-[14px] tracking-[0.12em] uppercase transition-opacity ${
                   active
                     ? "text-[#F0A875] opacity-100"
-                    : "text-[#EBDDD0]/70 opacity-0 group-hover:opacity-100"
+                    : "text-[#EBDDD0]/75 opacity-0 group-hover:opacity-100"
                 }`}
               >
                 {label}
@@ -112,53 +112,53 @@ export function HomeExperience() {
         })}
       </nav>
 
-      {/* 00 HERO — Full lit tower at dusk on RIGHT with sky clouds, skyline, street & water */}
+      {/* 00 HERO — Borderless editorial copy directly on dusk scene backed by soft plum gradient */}
       <section
         id="chapter-0"
         aria-label="Hero — Sora One at Dusk"
-        className="safe-px relative flex min-h-dvh scroll-mt-0 flex-col justify-between pt-28 pb-7 md:pt-32 md:pb-9"
+        className="safe-px relative flex min-h-dvh scroll-mt-0 flex-col justify-between overflow-hidden pt-28 pb-7 md:pt-32 md:pb-9"
       >
-        {/* Soft left radial scrim so light display typography always reads razor sharp over dusk sky */}
+        {/* Soft feathered plum gradient scrims for effortless text legibility (no boxes/borders) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-y-0 left-0 -z-10 hidden w-[56%] bg-gradient-to-r from-[#1C121B]/82 via-[#1C121B]/38 to-transparent md:block"
+          className="pointer-events-none absolute inset-y-0 left-0 -z-10 hidden w-[60%] bg-gradient-to-r from-[#1C121B]/92 via-[#1C121B]/66 to-transparent md:block"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[55%] bg-gradient-to-t from-[#1C121B]/90 via-[#1C121B]/52 to-transparent md:hidden"
         />
 
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-end md:justify-center">
-          <div className="max-w-xl pb-8 md:pb-0">
-            {/* Dash + uppercase label */}
+          <div className="max-w-[520px] pb-8 md:pb-0">
             <div className="flex items-center gap-3.5">
               <span aria-hidden="true" className="h-px w-8 bg-[#F0A875]" />
-              <p className="text-[12px] font-normal tracking-[0.22em] text-[#EBDDD0]/82 uppercase">
-                {towerProject.location} · Flagship Residence
+              <p className="text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0]/88 uppercase">
+                {towerProject.location}
               </p>
             </div>
 
-            {/* Light Hanken Grotesk 200-300 display headline */}
-            <h1 className="font-display mt-5 text-[clamp(2.6rem,5.2vw,4.7rem)] leading-[1.04] font-extralight text-[#EBDDD0]">
+            <h1 className="font-display mt-5 text-[clamp(2.45rem,4.4vw,4rem)] leading-[1.03] font-extralight text-[#EBDDD0]">
               Quiet architecture,
               <br />
               lit from within.
             </h1>
 
-            {/* Concise 2-line supporting copy */}
-            <p className="mt-5 max-w-md text-[15px] leading-[1.6] font-normal text-[#EBDDD0]/80 md:text-[16px]">
+            <p className="mt-5 text-[16px] leading-[1.58] font-normal text-[#EBDDD0]/84 md:text-[19px]">
               Fourteen limestone levels along the east promenade. Explore every floor
-              plate, view, and residence before handover.
+              plate, sightline, and residence before handover.
             </p>
 
-            {/* Primary solid button + secondary hairline outline button */}
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
                 href="/projects/sora-one"
-                className="inline-flex min-h-[46px] items-center justify-center bg-[#EBDDD0] px-7 text-[12px] font-medium tracking-[0.18em] text-[#1C121B] uppercase transition-colors hover:bg-[#F0A875] hover:text-[#1C121B]"
+                className="inline-flex min-h-[48px] items-center justify-center bg-[#EBDDD0] px-7 text-[14px] font-medium tracking-[0.14em] text-[#1C121B] uppercase transition-colors hover:bg-[#F0A875] hover:text-[#1C121B]"
               >
                 Explore Sora One
               </Link>
               <button
                 type="button"
                 onClick={() => jump(1)}
-                className="inline-flex min-h-[46px] cursor-pointer items-center justify-center border border-[#EBDDD0]/40 bg-transparent px-7 text-[12px] font-normal tracking-[0.18em] text-[#EBDDD0] uppercase transition-colors hover:border-[#F0A875] hover:text-[#F0A875]"
+                className="inline-flex min-h-[48px] cursor-pointer items-center justify-center border border-[#EBDDD0]/45 bg-transparent px-7 text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0] uppercase transition-colors hover:border-[#F0A875] hover:text-[#F0A875]"
               >
                 Start from plan
               </button>
@@ -168,10 +168,10 @@ export function HomeExperience() {
 
         {/* Bottom hairline feature bar */}
         <div className="mx-auto w-full max-w-[1440px]">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#EBDDD0]/18 pt-4 text-[12px] font-normal tracking-[0.18em] text-[#EBDDD0]/78 uppercase tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#EBDDD0]/20 pt-4 text-[14px] font-normal tracking-[0.12em] text-[#EBDDD0]/82 uppercase tabular-nums">
             <span>{towerProject.floors.length} Calibrated Levels</span>
             <span aria-hidden="true" className="text-[#F0A875]">·</span>
-            <span>Interactive Floor Explorer</span>
+            <span>Waterfront Promenade</span>
             <span aria-hidden="true" className="text-[#F0A875]">·</span>
             <span>Delivery 2027</span>
           </div>
@@ -182,17 +182,17 @@ export function HomeExperience() {
       <section
         id="chapter-1"
         aria-label="Chapter 01 — Floorplan"
-        className="safe-px relative flex min-h-dvh scroll-mt-0 flex-col justify-between pt-28 pb-9 md:pb-12"
+        className="safe-px relative flex min-h-dvh scroll-mt-0 flex-col justify-between overflow-hidden pt-28 pb-9 md:pb-12"
       >
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between">
-          <div className="max-w-xl">
+          <div className="max-w-[520px]">
             <div className="flex items-center gap-3.5">
               <span aria-hidden="true" className="h-px w-8 bg-[#F0A875]" />
-              <p className="text-[12px] font-normal tracking-[0.22em] text-[#EBDDD0]/82 uppercase tabular-nums">
+              <p className="text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0]/86 uppercase tabular-nums">
                 01 / Plan — {towerProject.name}
               </p>
             </div>
-            <h2 className="font-display mt-4 text-[clamp(2.4rem,4.6vw,4.15rem)] leading-[1.03] font-extralight text-[#EBDDD0]">
+            <h2 className="font-display mt-4 text-[clamp(2.35rem,4.2vw,3.9rem)] leading-[1.03] font-extralight text-[#EBDDD0]">
               From a single
               <br />
               drawn plane.
@@ -200,29 +200,29 @@ export function HomeExperience() {
           </div>
 
           <div className="flex flex-col items-start justify-between gap-5 border-t border-[#EBDDD0]/20 pt-5 md:flex-row md:items-end">
-            <div className="flex flex-wrap gap-x-8 gap-y-2.5 text-[14px] text-[#EBDDD0] tabular-nums">
+            <div className="flex flex-wrap gap-x-8 gap-y-3 text-[14px] text-[#EBDDD0] tabular-nums">
               <div>
-                <div className="text-[12px] tracking-[0.14em] text-[#EBDDD0]/68 uppercase">Location</div>
-                <div className="mt-0.5 font-normal">{towerProject.location}</div>
+                <div className="tracking-[0.1em] text-[#EBDDD0]/70 uppercase">Location</div>
+                <div className="mt-0.5 text-[16px] font-normal">{towerProject.location}</div>
               </div>
               <div>
-                <div className="text-[12px] tracking-[0.14em] text-[#EBDDD0]/68 uppercase">Levels</div>
-                <div className="mt-0.5 font-normal">{towerProject.floors.length} Floors</div>
+                <div className="tracking-[0.1em] text-[#EBDDD0]/70 uppercase">Levels</div>
+                <div className="mt-0.5 text-[16px] font-normal">{towerProject.floors.length} Floors</div>
               </div>
               <div>
-                <div className="text-[12px] tracking-[0.14em] text-[#EBDDD0]/68 uppercase">Height</div>
-                <div className="mt-0.5 font-normal">{towerProject.heightMeters} m</div>
+                <div className="tracking-[0.1em] text-[#EBDDD0]/70 uppercase">Height</div>
+                <div className="mt-0.5 text-[16px] font-normal">{towerProject.heightMeters} m</div>
               </div>
               <div>
-                <div className="text-[12px] tracking-[0.14em] text-[#EBDDD0]/68 uppercase">Gross Area</div>
-                <div className="mt-0.5 font-normal">{towerProject.totalAreaSqm}</div>
+                <div className="tracking-[0.1em] text-[#EBDDD0]/70 uppercase">Gross Area</div>
+                <div className="mt-0.5 text-[16px] font-normal">{towerProject.totalAreaSqm}</div>
               </div>
             </div>
 
             <button
               type="button"
               onClick={() => jump(2)}
-              className="cursor-pointer border border-[#F0A875]/70 bg-transparent px-6 py-3 text-[12px] font-normal tracking-[0.18em] text-[#F0A875] uppercase transition-colors hover:bg-[#F0A875] hover:text-[#1C121B]"
+              className="cursor-pointer border border-[#F0A875]/75 bg-transparent px-7 py-3 text-[14px] font-normal tracking-[0.14em] text-[#F0A875] uppercase transition-colors hover:bg-[#F0A875] hover:text-[#1C121B]"
             >
               Extrude tower
             </button>
@@ -230,110 +230,132 @@ export function HomeExperience() {
         </div>
       </section>
 
-      {/* 02 EXTRUSION */}
+      {/* 02 EXTRUSION — Borderless copy over soft left plum gradient */}
       <section
         id="chapter-2"
         aria-label="Chapter 02 — Extrusion"
-        className="safe-px relative flex min-h-dvh scroll-mt-0 items-end pt-24 pb-10 md:items-center md:py-24"
+        className="safe-px relative flex min-h-dvh scroll-mt-0 items-end overflow-hidden pt-24 pb-12 md:items-center md:py-24"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 -z-10 hidden w-[58%] bg-gradient-to-r from-[#1C121B]/86 via-[#1C121B]/48 to-transparent md:block"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[55%] bg-gradient-to-t from-[#1C121B]/90 via-[#1C121B]/56 to-transparent md:hidden"
+        />
+
         <div className="mx-auto w-full max-w-[1440px]">
-          <div className="max-w-md border-l border-[#F0A875] bg-[#1C121B]/72 p-6 backdrop-blur-md md:p-9">
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="h-px w-6 bg-[#F0A875]" />
-              <p className="text-[12px] font-normal tracking-[0.22em] text-[#EBDDD0]/82 uppercase tabular-nums">
+          <div className="max-w-[520px]">
+            <div className="flex items-center gap-3.5">
+              <span aria-hidden="true" className="h-px w-8 bg-[#F0A875]" />
+              <p className="text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0]/86 uppercase tabular-nums">
                 02 / Extrusion
               </p>
             </div>
-            <h2 className="font-display mt-4 text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-extralight text-[#EBDDD0]">
+            <h2 className="font-display mt-4 text-[clamp(2.25rem,4.1vw,3.85rem)] leading-[1.04] font-extralight text-[#EBDDD0]">
               Form rises
               <br />
               level by level.
             </h2>
-            <p className="mt-4 text-[14px] leading-[1.65] font-normal text-[#EBDDD0]/80 md:text-[15px]">
+            <p className="mt-5 text-[16px] leading-[1.6] font-normal text-[#EBDDD0]/86 md:text-[19px]">
               Fourteen calibrated floor plates lift from a limestone podium around a rigid
-              central core. Two subtle upper setbacks lighten the silhouette while opening
-              private terraces to the horizon.
+              central core. Two upper setbacks lighten the silhouette and open private
+              terraces to the horizon.
             </p>
-            <div className="mt-6 grid grid-cols-2 gap-4 border-t border-[#EBDDD0]/16 pt-4 text-[14px] text-[#EBDDD0] tabular-nums">
-              <div>
-                <div className="font-normal">4 Units / Plate</div>
-                <div className="text-[#EBDDD0]/68">Typical residential</div>
-              </div>
-              <div>
-                <div className="font-normal">2 Setbacks</div>
-                <div className="text-[#EBDDD0]/68">Levels 07 &amp; 11</div>
-              </div>
+            <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2 border-t border-[#EBDDD0]/20 pt-4 text-[14px] text-[#EBDDD0] tabular-nums">
+              <span>4 Units / Plate · Typical</span>
+              <span aria-hidden="true" className="text-[#F0A875]">·</span>
+              <span>2 Setbacks · L07 &amp; L11</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 03 CONTEXT */}
+      {/* 03 CONTEXT — Right-aligned borderless copy with generous clearance from right chapter rail (lg:pr-36) */}
       <section
         id="chapter-3"
         aria-label="Chapter 03 — Massing and Context"
-        className="safe-px relative flex min-h-dvh scroll-mt-0 items-end pt-24 pb-10 md:items-center md:py-24"
+        className="safe-px relative flex min-h-dvh scroll-mt-0 items-end overflow-hidden pt-24 pb-12 md:items-center md:py-24"
       >
-        <div className="mx-auto flex w-full max-w-[1440px] justify-end">
-          <div className="max-w-md border-r border-[#F0A875] bg-[#1C121B]/72 p-6 text-left backdrop-blur-md md:p-9">
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="h-px w-6 bg-[#F0A875]" />
-              <p className="text-[12px] font-normal tracking-[0.22em] text-[#EBDDD0]/82 uppercase tabular-nums">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-[62%] bg-gradient-to-l from-[#1C121B]/94 via-[#1C121B]/74 to-transparent md:block"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[55%] bg-gradient-to-t from-[#1C121B]/90 via-[#1C121B]/56 to-transparent md:hidden"
+        />
+
+        <div className="mx-auto flex w-full max-w-[1440px] justify-start md:justify-end lg:pr-36">
+          <div className="max-w-[520px] text-left">
+            <div className="flex items-center gap-3.5">
+              <span aria-hidden="true" className="h-px w-8 bg-[#F0A875]" />
+              <p className="text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0]/86 uppercase tabular-nums">
                 03 / Context
               </p>
             </div>
-            <h2 className="font-display mt-4 text-[clamp(2rem,3.4vw,3rem)] leading-[1.05] font-extralight text-[#EBDDD0]">
+            <h2 className="font-display mt-4 text-[clamp(2.25rem,4.1vw,3.85rem)] leading-[1.04] font-extralight text-[#EBDDD0]">
               Anchored in
               <br />
               urban light.
             </h2>
-            <p className="mt-4 text-[14px] leading-[1.65] font-normal text-[#EBDDD0]/80 md:text-[15px]">
-              Surrounding low-rise blocks, a distant city skyline, and the quiet waterfront
+            <p className="mt-5 text-[16px] leading-[1.6] font-normal text-[#EBDDD0]/86 md:text-[19px]">
+              Surrounding low-rise blocks, a lit distant skyline, and the quiet waterfront
               promenade establish human scale. Evening light spills from every elevation
               across the bay below.
             </p>
-            <div className="mt-6 border-t border-[#EBDDD0]/16 pt-4 text-[12px] font-normal tracking-[0.18em] text-[#EBDDD0]/78 uppercase tabular-nums">
+            <div className="mt-6 border-t border-[#EBDDD0]/20 pt-4 text-[14px] font-normal tracking-[0.12em] text-[#EBDDD0]/82 uppercase tabular-nums">
               New Cairo · Est. Completion 2027
             </div>
           </div>
         </div>
       </section>
 
-      {/* 04 HORIZON & CTA */}
+      {/* 04 HORIZON & CTA — Borderless finale directly on dusk scene */}
       <section
         id="chapter-4"
         aria-label="Chapter 04 — Horizon"
-        className="safe-px relative flex min-h-dvh scroll-mt-0 flex-col justify-end pt-24 pb-9 md:pb-16"
+        className="safe-px relative flex min-h-dvh scroll-mt-0 flex-col justify-end overflow-hidden pt-24 pb-12 md:pb-16"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 -z-10 hidden w-[60%] bg-gradient-to-r from-[#1C121B]/88 via-[#1C121B]/48 to-transparent md:block"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[58%] bg-gradient-to-t from-[#1C121B]/92 via-[#1C121B]/56 to-transparent md:hidden"
+        />
+
         <div className="mx-auto w-full max-w-[1440px]">
-          <div className="max-w-xl border border-[#EBDDD0]/20 bg-[#1C121B]/76 p-6 backdrop-blur-md md:p-10">
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="h-px w-7 bg-[#F0A875]" />
-              <p className="text-[12px] font-normal tracking-[0.22em] text-[#EBDDD0]/82 uppercase tabular-nums">
+          <div className="max-w-[520px]">
+            <div className="flex items-center gap-3.5">
+              <span aria-hidden="true" className="h-px w-8 bg-[#F0A875]" />
+              <p className="text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0]/86 uppercase tabular-nums">
                 04 / Horizon — {towerProject.code}
               </p>
             </div>
-            <h2 className="font-display mt-4 text-[clamp(2.2rem,3.8vw,3.35rem)] leading-[1.04] font-extralight text-[#EBDDD0]">
+            <h2 className="font-display mt-4 text-[clamp(2.35rem,4.2vw,3.95rem)] leading-[1.03] font-extralight text-[#EBDDD0]">
               Architecture held
               <br />
               in quiet balance.
             </h2>
-            <p className="mt-4 max-w-lg text-[14px] leading-[1.65] font-normal text-[#EBDDD0]/80 md:text-[15px]">
-              Step inside Sora One to rotate the building, explore individual floor plates
-              from L1 to L14, and review residence layouts and live availability.
+            <p className="mt-5 text-[16px] leading-[1.6] font-normal text-[#EBDDD0]/86 md:text-[19px]">
+              Step inside Sora One to rotate the building, explore floor plates from L1 to
+              L14, and review residence layouts and live availability.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
                 href="/projects/sora-one"
-                className="inline-flex min-h-[46px] items-center justify-center bg-[#EBDDD0] px-7 text-[12px] font-medium tracking-[0.18em] text-[#1C121B] uppercase transition-colors hover:bg-[#F0A875] hover:text-[#1C121B]"
+                className="inline-flex min-h-[48px] items-center justify-center bg-[#EBDDD0] px-7 text-[14px] font-medium tracking-[0.14em] text-[#1C121B] uppercase transition-colors hover:bg-[#F0A875] hover:text-[#1C121B]"
               >
                 Explore residences
               </Link>
               <button
                 type="button"
                 onClick={() => jump(0)}
-                className="inline-flex min-h-[46px] cursor-pointer items-center justify-center border border-[#EBDDD0]/40 bg-transparent px-7 text-[12px] font-normal tracking-[0.18em] text-[#EBDDD0] uppercase transition-colors hover:border-[#F0A875] hover:text-[#F0A875]"
+                className="inline-flex min-h-[48px] cursor-pointer items-center justify-center border border-[#EBDDD0]/45 bg-transparent px-7 text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0] uppercase transition-colors hover:border-[#F0A875] hover:text-[#F0A875]"
               >
                 Replay from hero
               </button>

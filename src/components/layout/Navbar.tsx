@@ -60,7 +60,7 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative py-1 text-[12px] font-normal tracking-[0.2em] uppercase transition-opacity hover:opacity-100 ${
+                className={`relative py-1 text-[14px] font-normal tracking-[0.16em] uppercase transition-opacity hover:opacity-100 ${
                   isHome ? "text-[#EBDDD0]" : "text-ink"
                 }`}
                 style={{ opacity: active ? 1 : isHome ? 0.78 : 0.72 }}
@@ -84,7 +84,7 @@ export function Navbar() {
 
           <Link
             href="/contact"
-            className={`ml-2 px-5 py-2.5 text-[12px] font-normal tracking-[0.2em] uppercase transition-colors ${
+            className={`ml-2 px-5 py-2.5 text-[14px] font-normal tracking-[0.16em] uppercase transition-colors ${
               isHome
                 ? "border border-[#EBDDD0]/38 text-[#EBDDD0] hover:border-[#F0A875] hover:text-[#F0A875]"
                 : "border border-ink text-ink hover:bg-ink hover:text-[#EBDDD0]"

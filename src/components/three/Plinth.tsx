@@ -61,7 +61,7 @@ export function Plinth({
     if (routeMode === "home") {
       const p = scrollState.smoothProgress;
       // Pure dusk waterfront in Hero (p < 0.14) and Horizon (p > 0.72); crisp glowing grid in Plan/Extrude
-      if (p < 0.145 || p > 0.76) {
+      if (p < 0.145 || p > 0.58) {
         gridMatRef.current.opacity = 0;
       } else if (p < 0.38) {
         gridMatRef.current.opacity = 0.16;

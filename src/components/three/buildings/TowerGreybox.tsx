@@ -829,16 +829,16 @@ export function TowerGreybox() {
         >
           <mesh geometry={unitBoxGeo} receiveShadow>
             <meshStandardMaterial
-              color={isHome ? "#2E202D" : goldenMode ? "#6F5864" : "#DCDCD7"}
-              roughness={0.96}
+              color={isHome ? "#412F3F" : goldenMode ? "#6F5864" : "#DCDCD7"}
+              roughness={0.95}
               metalness={0}
             />
           </mesh>
           <lineSegments geometry={unitEdgeGeo}>
             <lineBasicMaterial
-              color={isHome ? "#593F53" : edgeHex}
+              color={isHome ? "#73546A" : edgeHex}
               transparent
-              opacity={isHome ? 0.22 : goldenMode ? 0.2 : 0.09}
+              opacity={isHome ? 0.28 : goldenMode ? 0.2 : 0.09}
             />
           </lineSegments>
         </group>

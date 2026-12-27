@@ -12,6 +12,35 @@ function hash01(seed: number): number {
   return x - Math.floor(x);
 }
 
+/** Creates subtle horizontal dusk water ripple shimmer lines so reflections clearly read as liquid water. */
+function createWaterRippleTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const w = 512;
+  const h = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, w, h);
+  for (let i = 0; i < 420; i++) {
+    const x = hash01(i * 13.7 + 1.1) * w;
+    const y = hash01(i * 29.3 + 4.7) * h;
+    const rw = 28 + hash01(i * 7.3) * 95;
+    const rh = 1 + hash01(i * 19.1) * 1.8;
+    const alpha = 0.04 + hash01(i * 31.9) * 0.09;
+    ctx.fillStyle = i % 5 === 0 ? `rgba(240, 168, 117, ${alpha * 1.15})` : `rgba(235, 221, 208, ${alpha})`;
+    ctx.fillRect(x, y, rw, rh);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 interface SkylineTower {
   x: number;
   z: number;
@@ -24,10 +53,9 @@ const _obj = new THREE.Object3D();
 
 /**
  * Twilight waterfront depth layers for Home Hero & Horizon:
- * 1. Far soft atmospheric city skyline silhouettes + faint warm apricot window specks
+ * 1. Far soft atmospheric city skyline with crisp un-fogged small lit apricot windows (InstancedMesh)
  * 2. Dark concrete seawall embankment wrapping south boulevard & west quay
- * 3. Wide reflective twilight bay water sitting ABOVE ground y=0 so reflections of the
- *    glowing tower, street lamps, and wispy dusk clouds command the foreground & left flank.
+ * 3. Luminous reflective twilight bay water (ABOVE ground y=0) with subtle horizontal ripple sheen
  */
 export function DuskWaterfrontLayers() {
   const routeMode = useSceneStore((s) => s.routeMode);
@@ -49,68 +77,92 @@ export function DuskWaterfrontLayers() {
 
   const {
     boxGeo,
+    rippleTex,
     skylineData,
     lightSpecs,
     bayReflector,
     westReflector,
   } = useMemo(() => {
     const box = new THREE.BoxGeometry(1, 1, 1);
+    const ripple = createWaterRippleTexture();
 
-    // Sweeping distant metropolitan skyline pushed back into dusk haze so it frames without dominating
+    // Sweeping distant metropolitan skyline with lively warm window clusters
     const towers: SkylineTower[] = [];
-    const lights: Array<{ x: number; y: number; z: number; sx: number; sy: number }> = [];
+    const lights: Array<{ x: number; y: number; z: number; sx: number; sy: number; rotY: number }> = [];
 
-    for (let i = 0; i < 64; i++) {
-      const t = i / 63;
-      const angle = THREE.MathUtils.lerp(-Math.PI * 0.96, -Math.PI * 0.04, t);
-      const radius = 33 + hash01(i * 11 + 3) * 16;
-      const x = Math.cos(angle) * radius + (hash01(i * 7) - 0.5) * 4;
-      const z = Math.sin(angle) * radius - 6;
-      const w = 1.4 + hash01(i * 13 + 1) * 2.4;
-      const d = 1.4 + hash01(i * 17 + 5) * 2.4;
-      const h = 1.2 + Math.pow(hash01(i * 23 + 9), 1.65) * 7.8;
+    for (let i = 0; i < 68; i++) {
+      const t = i / 67;
+      const angle = THREE.MathUtils.lerp(-Math.PI * 0.98, -Math.PI * 0.02, t);
+      const radius = 29 + hash01(i * 11 + 3) * 15;
+      const x = Math.cos(angle) * radius + (hash01(i * 7) - 0.5) * 3.5;
+      const z = Math.sin(angle) * radius - 5;
+      const w = 1.5 + hash01(i * 13 + 1) * 2.5;
+      const d = 1.5 + hash01(i * 17 + 5) * 2.5;
+      const h = 1.5 + Math.pow(hash01(i * 23 + 9), 1.45) * 8.6;
       towers.push({ x, z, w, d, h });
 
-      // Subtle warm apricot horizon specks facing the bay
-      const rows = Math.floor(h * 1.35);
-      const cols = Math.max(2, Math.floor(w * 1.4));
+      // Small crisp warm window rows facing toward the waterfront & camera
+      const rows = Math.max(2, Math.floor(h * 1.9));
+      const cols = Math.max(3, Math.floor(w * 1.8));
       for (let r = 1; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (hash01(i * 97 + r * 19 + c * 7) > 0.84) {
+          const seed = hash01(i * 97 + r * 19 + c * 7);
+          if (seed > 0.62) {
+            // Front (+Z) face
             lights.push({
-              x: x - w * 0.36 + (c / Math.max(1, cols - 1)) * w * 0.72,
-              y: 0.4 + (r / Math.max(1, rows)) * (h - 0.65),
-              z: z + d * 0.53,
-              sx: 0.13 + hash01(r + c * 3) * 0.1,
-              sy: 0.09,
+              x: x - w * 0.38 + (c / Math.max(1, cols - 1)) * w * 0.76,
+              y: 0.38 + (r / Math.max(1, rows)) * (h - 0.62),
+              z: z + d * 0.515,
+              sx: 0.14 + hash01(r + c * 3) * 0.12,
+              sy: 0.095,
+              rotY: 0,
+            });
+          }
+          // Inner side face oriented toward center so flanking skyline towers glow too
+          if (seed < 0.24 && x > 4) {
+            lights.push({
+              x: x - w * 0.515,
+              y: 0.38 + (r / Math.max(1, rows)) * (h - 0.62),
+              z: z - d * 0.35 + (c / Math.max(1, cols - 1)) * d * 0.7,
+              sx: 0.14,
+              sy: 0.095,
+              rotY: Math.PI / 2,
+            });
+          }
+          if (seed < 0.24 && x < -4) {
+            lights.push({
+              x: x + w * 0.515,
+              y: 0.38 + (r / Math.max(1, rows)) * (h - 0.62),
+              z: z - d * 0.35 + (c / Math.max(1, cols - 1)) * d * 0.7,
+              sx: 0.14,
+              sy: 0.095,
+              rotY: Math.PI / 2,
             });
           }
         }
       }
     }
 
-    // Reflective twilight water ABOVE ground plane y=0 (was buried at y=-0.025 before!)
+    // Bright reflective twilight water sitting cleanly ABOVE ground plane y=0
     let bayRefl: Reflector | null = null;
     let westRefl: Reflector | null = null;
     if (enableReflector) {
-      // Wide foreground bay right in front of the south seawall (z = 9.08 -> 65)
       const southGeo = new THREE.PlaneGeometry(130, 56);
       bayRefl = new Reflector(southGeo, {
         clipBias: 0.004,
         textureWidth: 512,
         textureHeight: 512,
-        color: 0x765c6c,
+        color: 0xa48592,
       });
       bayRefl.rotation.x = -Math.PI / 2;
       bayRefl.position.set(0, 0.018, 37.1);
 
-      // Expansive left/west waterfront bay wrapping around the promenade edge (x = -65 -> -9.5)
       const sideGeo = new THREE.PlaneGeometry(56, 62);
       westRefl = new Reflector(sideGeo, {
         clipBias: 0.004,
         textureWidth: 512,
         textureHeight: 512,
-        color: 0x705666,
+        color: 0x9b7c8a,
       });
       westRefl.rotation.x = -Math.PI / 2;
       westRefl.position.set(-37.5, 0.019, -21.8);
@@ -118,6 +170,7 @@ export function DuskWaterfrontLayers() {
 
     return {
       boxGeo: box,
+      rippleTex: ripple,
       skylineData: towers,
       lightSpecs: lights,
       bayReflector: bayRefl,
@@ -142,8 +195,8 @@ export function DuskWaterfrontLayers() {
       for (let i = 0; i < lightSpecs.length; i++) {
         const l = lightSpecs[i];
         _obj.position.set(l.x, l.y, l.z);
-        _obj.rotation.set(0, 0, 0);
-        _obj.scale.set(l.sx, l.sy, 0.04);
+        _obj.rotation.set(0, l.rotY, 0);
+        _obj.scale.set(l.sx, l.sy, 0.03);
         _obj.updateMatrix();
         cityLightsRef.current.setMatrixAt(i, _obj.matrix);
       }
@@ -154,6 +207,7 @@ export function DuskWaterfrontLayers() {
   useEffect(() => {
     return () => {
       boxGeo.dispose();
+      rippleTex?.dispose();
       if (bayReflector) {
         bayReflector.geometry.dispose();
         bayReflector.dispose();
@@ -163,7 +217,7 @@ export function DuskWaterfrontLayers() {
         westReflector.dispose();
       }
     };
-  }, [boxGeo, bayReflector, westReflector]);
+  }, [boxGeo, rippleTex, bayReflector, westReflector]);
 
   useFrame(() => {
     if (!rootRef.current) return;
@@ -189,96 +243,138 @@ export function DuskWaterfrontLayers() {
 
   return (
     <group ref={rootRef} name="dusk-waterfront-layers">
-      {/* Far distant city skyline silhouettes melting smoothly into plum twilight fog */}
+      {/* Lifted atmospheric city skyline silhouettes so they separate gently from sky */}
       <instancedMesh
         ref={skylineRef}
         args={[boxGeo, undefined, skylineData.length]}
         raycast={() => null}
       >
-        <meshStandardMaterial color="#271A26" roughness={0.96} metalness={0} />
+        <meshStandardMaterial color="#342433" roughness={0.94} metalness={0} />
       </instancedMesh>
 
-      {/* Sparse distant apricot window specks */}
+      {/* Small crisp warm apricot lit windows cutting cleanly through dusk haze (fog={false}) */}
       {lightSpecs.length > 0 && (
         <instancedMesh
           ref={cityLightsRef}
           args={[boxGeo, undefined, lightSpecs.length]}
           raycast={() => null}
         >
-          <meshBasicMaterial color="#F0B589" transparent opacity={0.58} />
+          <meshBasicMaterial
+            color="#F6CCA2"
+            transparent
+            opacity={0.78}
+            fog={false}
+          />
         </instancedMesh>
       )}
 
-      {/* Dark concrete seawall embankment bordering south boulevard & west waterfront quay */}
+      {/* Concrete seawall embankment bordering south boulevard & west waterfront quay */}
       <mesh position={[3.2, 0.08, 9.08]} receiveShadow>
-        <boxGeometry args={[28, 0.22, 0.34]} />
-        <meshStandardMaterial color="#30222E" roughness={0.78} metalness={0.08} />
+        <boxGeometry args={[28, 0.22, 0.36]} />
+        <meshStandardMaterial color="#4A3847" roughness={0.76} metalness={0.08} />
       </mesh>
       <mesh position={[-9.5, 0.08, -2.2]} receiveShadow>
-        <boxGeometry args={[0.34, 0.22, 22.8]} />
-        <meshStandardMaterial color="#30222E" roughness={0.78} metalness={0.08} />
+        <boxGeometry args={[0.36, 0.22, 22.8]} />
+        <meshStandardMaterial color="#4A3847" roughness={0.76} metalness={0.08} />
       </mesh>
 
-      {/* Promenade warm bollard lights marking the seawall water edge */}
+      {/* Warm promenade bollard lights marking the seawall water edge */}
       {[-9, -6, -3, 0, 3, 6, 9, 12].map((x) => (
         <mesh key={`seawall-dot-${x}`} position={[x, 0.24, 9.08]}>
-          <boxGeometry args={[0.075, 0.1, 0.075]} />
+          <boxGeometry args={[0.08, 0.11, 0.08]} />
           <meshStandardMaterial
             color="#F5C094"
             emissive="#F0A875"
-            emissiveIntensity={1.35}
+            emissiveIntensity={1.45}
             toneMapped={false}
           />
         </mesh>
       ))}
       {[-12, -8, -4, 0, 4, 7].map((z) => (
         <mesh key={`quay-dot-${z}`} position={[-9.5, 0.24, z]}>
-          <boxGeometry args={[0.075, 0.1, 0.075]} />
+          <boxGeometry args={[0.08, 0.11, 0.08]} />
           <meshStandardMaterial
             color="#F5C094"
             emissive="#F0A875"
-            emissiveIntensity={1.3}
+            emissiveIntensity={1.38}
             toneMapped={false}
           />
         </mesh>
       ))}
 
-      {/* Dark reflective twilight bay water (ABOVE ground y=0 so real reflections shine!) */}
+      {/* Luminous reflective twilight bay water (ABOVE ground y=0 so real reflections shine!) */}
       {bayReflector && westReflector ? (
         <group ref={waterWrapRef}>
           <primitive object={bayReflector} />
           <primitive object={westReflector} />
-          {/* Gentle moody depth tint so water reads deep, dark & wet without hiding reflections */}
+          {/* Very light depth tint so sky, skyline, lamps & tower reflect vividly */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 37.1]} raycast={() => null}>
             <planeGeometry args={[130, 56]} />
-            <meshBasicMaterial color="#181018" transparent opacity={0.28} depthWrite={false} />
+            <meshBasicMaterial color="#1E131D" transparent opacity={0.14} depthWrite={false} />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-37.5, 0.025, -21.8]} raycast={() => null}>
             <planeGeometry args={[56, 62]} />
-            <meshBasicMaterial color="#181018" transparent opacity={0.26} depthWrite={false} />
+            <meshBasicMaterial color="#1E131D" transparent opacity={0.14} depthWrite={false} />
           </mesh>
+          {/* Subtle shimmering horizontal ripple lines reading unmistakably as water */}
+          {rippleTex && (
+            <>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 37.1]} raycast={() => null}>
+                <planeGeometry args={[130, 56]} />
+                <meshBasicMaterial
+                  map={rippleTex}
+                  transparent
+                  opacity={0.72}
+                  depthWrite={false}
+                  blending={THREE.AdditiveBlending}
+                />
+              </mesh>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-37.5, 0.029, -21.8]} raycast={() => null}>
+                <planeGeometry args={[56, 62]} />
+                <meshBasicMaterial
+                  map={rippleTex}
+                  transparent
+                  opacity={0.65}
+                  depthWrite={false}
+                  blending={THREE.AdditiveBlending}
+                />
+              </mesh>
+            </>
+          )}
         </group>
       ) : (
-        // Mobile dark mirror-gloss twilight water fallback (zero extra render target cost)
+        // Mobile glossy twilight mirror water fallback with ripple shimmer
         <group ref={waterWrapRef}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 37.1]} raycast={() => null}>
             <planeGeometry args={[130, 56]} />
             <meshStandardMaterial
-              color="#211722"
+              color="#3B2938"
               roughness={0.07}
-              metalness={0.82}
-              envMapIntensity={1.9}
+              metalness={0.86}
+              envMapIntensity={2.3}
             />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-37.5, 0.021, -21.8]} raycast={() => null}>
             <planeGeometry args={[56, 62]} />
             <meshStandardMaterial
-              color="#211722"
+              color="#3B2938"
               roughness={0.07}
-              metalness={0.82}
-              envMapIntensity={1.9}
+              metalness={0.86}
+              envMapIntensity={2.3}
             />
           </mesh>
+          {rippleTex && (
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 37.1]} raycast={() => null}>
+              <planeGeometry args={[130, 56]} />
+              <meshBasicMaterial
+                map={rippleTex}
+                transparent
+                opacity={0.68}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </mesh>
+          )}
         </group>
       )}
     </group>
