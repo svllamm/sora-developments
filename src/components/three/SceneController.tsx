@@ -136,21 +136,32 @@ export function SceneController() {
       const offsetX = floor?.massing.offsetX ?? 0;
       const offsetZ = floor?.massing.offsetZ ?? 0;
 
-      // On mobile peek bottom sheet, aim slightly lower so the sliced floor sits in the upper visible half
-      const peekLiftOffset = isPortrait && sheetMode === "peek" ? 0.68 : 0;
+      // On mobile peek bottom sheet, aim lower so the full sliced floor floats in the upper half.
+      // On desktop with the right drawer open, shift focus slightly right along screen-X so the
+      // floor centers cleanly in the unobstructed canvas area.
+      const peekLiftOffset = isPortrait && sheetMode === "peek" ? 1.1 : 0;
+      const desktopDrawerOffset = !isPortrait && sheetMode !== "closed" ? 0.95 : 0;
 
-      desiredTarget.current.set(offsetX, topY - peekLiftOffset, offsetZ);
-
-      // Oblique top-angle (~44° polar from vertical) so unit partitions read clearly
-      const dist = isPortrait ? 6.9 : 5.4;
-      const polar = THREE.MathUtils.degToRad(44);
+      // Pull back generously so the entire floor plate + all 4 units fit with breathing room
+      const dist = isPortrait ? 10.6 : 9.2;
+      const polar = THREE.MathUtils.degToRad(46);
       const azimuth = THREE.MathUtils.degToRad(36);
       const horiz = Math.sin(polar) * dist;
 
+      // Right vector perpendicular to azimuth so positive shift pushes the floor left away from drawer
+      const rightX = Math.cos(azimuth);
+      const rightZ = -Math.sin(azimuth);
+
+      desiredTarget.current.set(
+        offsetX + rightX * desktopDrawerOffset,
+        topY - peekLiftOffset,
+        offsetZ + rightZ * desktopDrawerOffset
+      );
+
       desiredPos.current.set(
-        offsetX + Math.sin(azimuth) * horiz,
-        topY - peekLiftOffset + Math.cos(polar) * dist,
-        offsetZ + Math.cos(azimuth) * horiz
+        desiredTarget.current.x + Math.sin(azimuth) * horiz,
+        desiredTarget.current.y + Math.cos(polar) * dist,
+        desiredTarget.current.z + Math.cos(azimuth) * horiz
       );
     }
 

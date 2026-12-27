@@ -37,7 +37,7 @@ export interface Unit {
   bedrooms: number;
   bathrooms: number;
   exposure: "North" | "South" | "East" | "West" | "Corner" | "Panoramic";
-  priceUsd: number;
+  priceEgp: number;
   status: UnitStatus;
   /** Normalized 0..1 footprint slot inside the floor plate for 3D highlight */
   slot: {

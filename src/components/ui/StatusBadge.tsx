@@ -2,19 +2,56 @@ import type { UnitStatus } from "@/data/types";
 
 interface StatusBadgeProps {
   status: UnitStatus;
+  compact?: boolean;
 }
 
 /**
- * Pure monochrome unit status indicator differentiated WITHOUT color:
- * - Available: solid black fill + white text + filled square
- * - Reserved: diagonal hatching + black border + black text + half-filled square
- * - Sold: hollow crisp outline + black text + crossed hollow square
+ * Pure monochrome unit status indicator differentiated WITHOUT color.
+ * Matches the 3D unit materials one-to-one:
+ * - Available: solid crisp white fill + strong black border
+ * - Reserved: bold diagonal hatching + black border
+ * - Sold: translucent / hollow faint outline + thin diagonal mark
  */
-export function StatusBadge({ status }: StatusBadgeProps) {
+export function StatusSwatch({ status }: { status: UnitStatus }) {
   if (status === "Available") {
     return (
-      <span className="inline-flex items-center gap-1.5 border border-ink bg-ink px-2.5 py-1 text-[14px] font-medium leading-none text-white">
-        <span aria-hidden="true" className="h-2.5 w-2.5 bg-white" />
+      <span
+        aria-hidden="true"
+        className="inline-block h-3.5 w-3.5 shrink-0 border-2 border-ink bg-white"
+      />
+    );
+  }
+
+  if (status === "Reserved") {
+    return (
+      <span
+        aria-hidden="true"
+        className="status-hatch inline-block h-3.5 w-3.5 shrink-0 border-2 border-ink"
+      />
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center border border-ink/45 bg-paper/60"
+    >
+      <svg viewBox="0 0 10 10" className="h-full w-full" fill="none">
+        <line x1="0" y1="10" x2="10" y2="0" stroke="#0A0A0A" strokeOpacity="0.45" />
+      </svg>
+    </span>
+  );
+}
+
+export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
+  const pad = compact ? "px-2 py-0.5" : "px-2.5 py-1";
+
+  if (status === "Available") {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 border-2 border-ink bg-white ${pad} text-[14px] font-semibold leading-none text-ink`}
+      >
+        <StatusSwatch status="Available" />
         <span>Available</span>
       </span>
     );
@@ -22,24 +59,20 @@ export function StatusBadge({ status }: StatusBadgeProps) {
 
   if (status === "Reserved") {
     return (
-      <span className="status-hatch inline-flex items-center gap-1.5 border border-ink bg-white px-2.5 py-1 text-[14px] font-medium leading-none text-ink">
-        <span aria-hidden="true" className="h-2.5 w-2.5 border border-ink bg-white" />
+      <span
+        className={`inline-flex items-center gap-1.5 border-2 border-ink bg-white ${pad} text-[14px] font-semibold leading-none text-ink`}
+      >
+        <StatusSwatch status="Reserved" />
         <span>Reserved</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 border border-ink bg-white px-2.5 py-1 text-[14px] font-medium leading-none text-ink">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 10 10"
-        className="h-2.5 w-2.5 shrink-0"
-        fill="none"
-      >
-        <rect x="0.5" y="0.5" width="9" height="9" stroke="#0A0A0A" />
-        <line x1="1" y1="1" x2="9" y2="9" stroke="#0A0A0A" />
-      </svg>
+    <span
+      className={`inline-flex items-center gap-1.5 border border-ink/55 bg-paper/70 ${pad} text-[14px] font-medium leading-none text-ink`}
+    >
+      <StatusSwatch status="Sold" />
       <span>Sold</span>
     </span>
   );

@@ -56,14 +56,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Non-color status hatching pattern (prepared for 1B unit explorer) */
+/* Clear high-contrast diagonal hatching for Reserved status (panel + legend) */
 .status-hatch {
+  background-color: #ffffff;
   background-image: repeating-linear-gradient(
     -45deg,
     transparent,
-    transparent 4px,
-    rgba(10, 10, 10, 0.22) 4px,
-    rgba(10, 10, 10, 0.22) 5.5px
+    transparent 3.5px,
+    #0a0a0a 3.5px,
+    #0a0a0a 5px
   );
 }
 

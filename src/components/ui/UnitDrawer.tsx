@@ -4,16 +4,38 @@ import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Floor, Unit } from "@/data/types";
 import { useSceneStore } from "@/store/useSceneStore";
-import { StatusBadge } from "./StatusBadge";
+import { StatusBadge, StatusSwatch } from "./StatusBadge";
 import { UnitPlanSvg } from "./UnitPlanSvg";
 
 interface UnitDrawerProps {
   floors: Floor[];
 }
 
-function formatPrice(priceUsd: number): string {
-  if (priceUsd <= 0) return "Common Area";
-  return `$${priceUsd.toLocaleString("en-US")}`;
+function formatPrice(priceEgp: number): string {
+  if (priceEgp <= 0) return "Common Area";
+  return `EGP ${priceEgp.toLocaleString("en-US")}`;
+}
+
+function StatusLegend() {
+  return (
+    <div
+      aria-label="Unit status legend"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-hairline-strong bg-white px-4 py-2.5 text-[14px] font-medium text-ink md:px-5"
+    >
+      <span className="inline-flex items-center gap-1.5">
+        <StatusSwatch status="Available" />
+        <span>Available</span>
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <StatusSwatch status="Reserved" />
+        <span>Reserved</span>
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <StatusSwatch status="Sold" />
+        <span>Sold</span>
+      </span>
+    </div>
+  );
 }
 
 /**
@@ -111,7 +133,7 @@ export function UnitDrawer({ floors }: UnitDrawerProps) {
             <div className="mt-3 flex items-center justify-between border-t border-hairline pt-3">
               <span className="text-[14px] font-medium text-ink">Price</span>
               <span className="text-[16px] font-semibold text-ink tabular-nums">
-                {formatPrice(unit.priceUsd)}
+                {formatPrice(unit.priceEgp)}
               </span>
             </div>
 
@@ -160,6 +182,8 @@ export function UnitDrawer({ floors }: UnitDrawerProps) {
                 Close
               </button>
             </div>
+
+            <StatusLegend />
 
             <div className="flex-1 overflow-y-auto overscroll-contain">
               {renderUnits(activeFloor.units)}
@@ -231,6 +255,8 @@ export function UnitDrawer({ floors }: UnitDrawerProps) {
                 </div>
               </div>
             </div>
+
+            <StatusLegend />
 
             <div className="flex-1 overflow-y-auto overscroll-contain">
               {renderUnits(activeFloor.units)}

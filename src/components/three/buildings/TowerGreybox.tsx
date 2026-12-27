@@ -33,7 +33,7 @@ function addLine(out: number[], x0: number, z0: number, x1: number, z1: number, 
   out.push(x0, y, z0, x1, y, z1);
 }
 
-/** Creates a crisp monochrome diagonal hatch texture for Reserved 3D unit blocks. */
+/** Creates a crisp high-contrast diagonal hatch texture for Reserved 3D unit blocks. */
 function createHatchTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -42,22 +42,23 @@ function createHatchTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  ctx.fillStyle = "#EDEDEA";
+  ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, 64, 64);
 
-  ctx.strokeStyle = "#1F1F1D";
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#0A0A0A";
+  ctx.lineWidth = 6;
   for (let i = -64; i <= 128; i += 16) {
     ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i - 64, 64);
+    ctx.moveTo(i, 64);
+    ctx.lineTo(i + 64, 0);
     ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
+  tex.repeat.set(3, 3);
+  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -100,11 +101,12 @@ function isTapGesture(down: PointerDownMeta | null, e: ThreeEvent<PointerEvent>)
   return dist < TAP_MAX_DIST_PX && elapsed < TAP_MAX_DURATION_MS;
 }
 
-function getUnitColor(status: UnitStatus, active: boolean): string {
-  if (active) return "#0A0A0A";
-  if (status === "Available") return "#2B2B29";
+function getUnitColor(status: UnitStatus): string {
+  // Matches panel swatches one-to-one:
+  // Available = solid white, Reserved = white + bold hatch map, Sold = translucent light
+  if (status === "Available") return "#FFFFFF";
   if (status === "Reserved") return "#FFFFFF";
-  return "#E5E5E0";
+  return "#E2E2DC";
 }
 
 /**
@@ -312,22 +314,21 @@ export function TowerGreybox() {
         continue;
       }
 
-      // Project Details mode: all floors built; floors above selected floor lift & ghost
-      runtime.group.visible = true;
+      // Project Details mode: floors above the selected floor lift briefly and fade completely out of frame
       const isSelected = selectedFloorIndex === i;
       const isHovered = hoveredFloorIndex === i;
       const isAbove = selectedFloorIndex !== null && i > selectedFloorIndex;
       const isBelow = selectedFloorIndex !== null && i < selectedFloorIndex;
 
-      const targetLift = isAbove ? 1.85 + (i - selectedFloorIndex) * 0.08 : 0;
-      const targetOpacity = isAbove ? 0.13 : isBelow ? 0.72 : 1;
+      const targetLift = isAbove ? 2.4 + (i - selectedFloorIndex) * 0.14 : 0;
+      const targetOpacity = isAbove ? 0 : isBelow ? 0.72 : 1;
 
       if (reducedMotion) {
         runtime.lift = targetLift;
         runtime.opacity = targetOpacity;
       } else {
-        runtime.lift = THREE.MathUtils.damp(runtime.lift, targetLift, 9, delta);
-        runtime.opacity = THREE.MathUtils.damp(runtime.opacity, targetOpacity, 10, delta);
+        runtime.lift = THREE.MathUtils.damp(runtime.lift, targetLift, 11, delta);
+        runtime.opacity = THREE.MathUtils.damp(runtime.opacity, targetOpacity, 14, delta);
       }
 
       if (
@@ -336,6 +337,13 @@ export function TowerGreybox() {
       ) {
         needsMoreFrames = true;
       }
+
+      // Hide floors above selected floor once nearly faded so nothing clutters the frame
+      if (isAbove && runtime.opacity < 0.025) {
+        runtime.group.visible = false;
+        continue;
+      }
+      runtime.group.visible = true;
 
       const slabHeight = isSelected ? spec.height * 0.62 : spec.height * 0.88;
       const centerY = spec.baseY + slabHeight / 2 + runtime.lift;
@@ -348,7 +356,7 @@ export function TowerGreybox() {
         runtime.meshMat.opacity = runtime.opacity;
         runtime.meshMat.depthWrite = !isAbove;
         if (isSelected) {
-          runtime.meshMat.color.set("#FFFFFF");
+          runtime.meshMat.color.set("#EFEFEA");
         } else if (isHovered && !isAbove) {
           runtime.meshMat.color.set("#CECEC8");
         } else {
@@ -362,7 +370,7 @@ export function TowerGreybox() {
         runtime.edgeMat.opacity = isSelected
           ? 0.95
           : isAbove
-          ? 0.16
+          ? runtime.opacity * 0.25
           : isHovered
           ? 0.85
           : 0.48;
@@ -523,58 +531,87 @@ export function TowerGreybox() {
             const isSelected = selectedUnitId === unit.id;
             const isHovered = hoveredUnitId === unit.id;
             const active = isSelected || isHovered;
-            const volH = active ? 0.34 : 0.24;
-            const color = getUnitColor(unit.status, active);
-            const useHatch = unit.status === "Reserved" && !active && hatchTexture;
-            const isSold = unit.status === "Sold" && !active;
+            // Lift selected/hovered unit noticeably above neighbours so it reads immediately
+            const volH = isSelected ? 0.36 : isHovered ? 0.28 : 0.22;
+            const liftY = isSelected ? 0.18 : isHovered ? 0.07 : 0;
+            const color = getUnitColor(unit.status);
+            const useHatch = unit.status === "Reserved" && hatchTexture;
+            const isSold = unit.status === "Sold";
 
             return (
               <group
                 key={unit.id}
-                position={[unit.slot.x, volH / 2, unit.slot.z]}
-                scale={[unit.slot.w, volH, unit.slot.d]}
+                position={[unit.slot.x, liftY + volH / 2, unit.slot.z]}
               >
-                <mesh
-                  geometry={unitBoxGeo}
-                  castShadow={!isSold}
-                  receiveShadow
-                  onPointerDown={(e) => {
-                    pointerDownRef.current = {
-                      x: e.clientX,
-                      y: e.clientY,
-                      t: e.timeStamp,
-                    };
-                  }}
-                  onPointerUp={(e) => {
-                    if (!isTapGesture(pointerDownRef.current, e)) return;
-                    e.stopPropagation();
-                    selectUnit(unit.id, true);
-                  }}
-                  onPointerOver={(e) => {
-                    e.stopPropagation();
-                    setHoveredUnit(unit.id);
-                    setHoveredFloor(activeFloorSpec.index);
-                  }}
-                  onPointerOut={() => {
-                    if (hoveredUnitId === unit.id) setHoveredUnit(null);
-                  }}
-                >
-                  <meshStandardMaterial
-                    color={color}
-                    map={useHatch || undefined}
-                    roughness={active ? 0.55 : 0.85}
-                    metalness={0}
-                    transparent={isSold}
-                    opacity={isSold ? 0.38 : 1}
-                  />
-                </mesh>
-                <lineSegments geometry={unitEdgeGeo}>
-                  <lineBasicMaterial
-                    color={active ? "#000000" : "#141414"}
-                    transparent
-                    opacity={active ? 1 : 0.72}
-                  />
-                </lineSegments>
+                {/* Thick solid black collar/frame beneath & around selected unit */}
+                {active && (
+                  <mesh
+                    geometry={unitBoxGeo}
+                    position={[0, -0.01, 0]}
+                    scale={[
+                      unit.slot.w + (isSelected ? 0.09 : 0.05),
+                      volH + (isSelected ? 0.06 : 0.03),
+                      unit.slot.d + (isSelected ? 0.09 : 0.05),
+                    ]}
+                  >
+                    <meshBasicMaterial color="#0A0A0A" side={THREE.BackSide} />
+                  </mesh>
+                )}
+
+                {/* Bold dark riser shadow plate underneath the elevated selected unit */}
+                {isSelected && (
+                  <mesh
+                    geometry={unitBoxGeo}
+                    position={[0, -liftY - volH / 2 + 0.015, 0]}
+                    scale={[unit.slot.w + 0.06, 0.03, unit.slot.d + 0.06]}
+                  >
+                    <meshBasicMaterial color="#0A0A0A" />
+                  </mesh>
+                )}
+
+                <group scale={[unit.slot.w, volH, unit.slot.d]}>
+                  <mesh
+                    geometry={unitBoxGeo}
+                    castShadow={!isSold || active}
+                    receiveShadow
+                    onPointerDown={(e) => {
+                      pointerDownRef.current = {
+                        x: e.clientX,
+                        y: e.clientY,
+                        t: e.timeStamp,
+                      };
+                    }}
+                    onPointerUp={(e) => {
+                      if (!isTapGesture(pointerDownRef.current, e)) return;
+                      e.stopPropagation();
+                      selectUnit(unit.id, true);
+                    }}
+                    onPointerOver={(e) => {
+                      e.stopPropagation();
+                      setHoveredUnit(unit.id);
+                      setHoveredFloor(activeFloorSpec.index);
+                    }}
+                    onPointerOut={() => {
+                      if (hoveredUnitId === unit.id) setHoveredUnit(null);
+                    }}
+                  >
+                    <meshStandardMaterial
+                      color={color}
+                      map={useHatch || undefined}
+                      roughness={isSold ? 0.92 : 0.72}
+                      metalness={0}
+                      transparent={isSold}
+                      opacity={isSold ? (active ? 0.55 : 0.24) : 1}
+                    />
+                  </mesh>
+                  <lineSegments geometry={unitEdgeGeo}>
+                    <lineBasicMaterial
+                      color="#0A0A0A"
+                      transparent
+                      opacity={active ? 1 : isSold ? 0.42 : 0.92}
+                    />
+                  </lineSegments>
+                </group>
               </group>
             );
           })}

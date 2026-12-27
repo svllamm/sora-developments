@@ -34,7 +34,8 @@ function makeResidentialUnits(floorNumber: number, width: number, depth: number)
   const halfW = width / 2;
   const halfD = depth / 2;
   const gap = 0.08;
-  const basePrice = 420_000 + floorNumber * 28_000;
+  // Realistic New Cairo luxury residence pricing in EGP
+  const basePrice = 16_500_000 + floorNumber * 1_150_000;
 
   const configs: Array<{
     suffix: string;
@@ -106,7 +107,7 @@ function makeResidentialUnits(floorNumber: number, width: number, depth: number)
     bedrooms: cfg.beds,
     bathrooms: cfg.baths,
     exposure: cfg.exposure,
-    priceUsd: Math.round((basePrice * cfg.mult) / 5_000) * 5_000,
+    priceEgp: Math.round((basePrice * cfg.mult) / 250_000) * 250_000,
     status: STATUS_CYCLE[(floorNumber + cfg.statusOffset) % STATUS_CYCLE.length],
     slot: cfg.slot,
     planRooms: cfg.plan,
@@ -129,7 +130,7 @@ function buildTowerFloors(): Floor[] {
           bedrooms: 0,
           bathrooms: 2,
           exposure: "West",
-          priceUsd: 1_850_000,
+          priceEgp: 48_000_000,
           status: "Reserved",
           slot: { x: -1.1, z: 0, w: 2.0, d: 3.2 },
           planRooms: [
@@ -146,7 +147,7 @@ function buildTowerFloors(): Floor[] {
           bedrooms: 0,
           bathrooms: 2,
           exposure: "East",
-          priceUsd: 0,
+          priceEgp: 0,
           status: "Sold",
           slot: { x: 1.1, z: 0, w: 2.0, d: 3.2 },
           planRooms: [
@@ -209,7 +210,7 @@ function buildTowerFloors(): Floor[] {
         bedrooms: 3,
         bathrooms: 4,
         exposure: "Panoramic",
-        priceUsd: 4_600_000,
+        priceEgp: 112_000_000,
         status: "Available",
         slot: { x: 0, z: 0, w: 1.9, d: 1.6 },
         planRooms: STANDARD_PLAN_PENTHOUSE,
