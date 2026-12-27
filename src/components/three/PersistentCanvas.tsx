@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { detectHardwareProfile } from "@/lib/deviceTier";
@@ -12,13 +12,21 @@ import { TowerGreybox } from "./buildings/TowerGreybox";
 import { towerProject } from "@/data/projects/tower";
 import { StaticFallback } from "@/components/ui/StaticFallback";
 
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 /**
  * Single persistent <Canvas> mounted once in RootLayout.
  * Uses frameloop="demand" so idle states consume zero continuous GPU frames.
  * Mid-range mobile renders full 3D; StaticFallback activates only for WebGL loss or genuinely low hardware.
  */
 export function PersistentCanvas() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
 
   const deviceTier = useSceneStore((s) => s.deviceTier);
   const webglSupported = useSceneStore((s) => s.webglSupported);
@@ -34,8 +42,6 @@ export function PersistentCanvas() {
   const setContextLost = useSceneStore((s) => s.setContextLost);
 
   useEffect(() => {
-    setMounted(true);
-
     const profile = detectHardwareProfile();
     applyHardwareProfile(profile);
 

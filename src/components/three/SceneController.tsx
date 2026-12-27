@@ -69,7 +69,7 @@ function sampleKeyframes(
  * Wakes on scroll updates and stops calling invalidate() once damped values settle.
  */
 export function SceneController() {
-  const { camera, invalidate, size } = useThree();
+  const { invalidate, size } = useThree();
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
   const shadowMapSize = useSceneStore((s) => s.shadowMapSize);
   const setActiveChapter = useSceneStore((s) => s.setActiveChapter);
@@ -97,7 +97,8 @@ export function SceneController() {
     invalidate();
   }, [size.width, size.height, invalidate]);
 
-  useFrame((_, rawDelta) => {
+  useFrame((state, rawDelta) => {
+    const cam = state.camera;
     const delta = Math.min(rawDelta, 0.05);
     const targetP = scrollState.progress;
 
@@ -122,26 +123,30 @@ export function SceneController() {
     sampleKeyframes(HOME_KEYFRAMES, p, desiredPos.current, desiredTarget.current);
 
     // Pull camera back gently on portrait mobile viewports to keep full massing framed
-    const aspect = size.width / Math.max(1, size.height);
+    const aspect = state.size.width / Math.max(1, state.size.height);
     if (aspect < 0.85) {
       const mobileScale = THREE.MathUtils.clamp(1.0 + (0.85 - aspect) * 1.15, 1.0, 1.52);
       desiredPos.current.sub(desiredTarget.current).multiplyScalar(mobileScale).add(desiredTarget.current);
     }
 
     if (reducedMotion || !initialized.current) {
-      camera.position.copy(desiredPos.current);
+      cam.position.copy(desiredPos.current);
       currentTarget.current.copy(desiredTarget.current);
       initialized.current = true;
     } else {
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, desiredPos.current.x, 7.5, delta);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, desiredPos.current.y, 7.5, delta);
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, desiredPos.current.z, 7.5, delta);
-      currentTarget.current.x = THREE.MathUtils.damp(currentTarget.current.x, desiredTarget.current.x, 7.5, delta);
-      currentTarget.current.y = THREE.MathUtils.damp(currentTarget.current.y, desiredTarget.current.y, 7.5, delta);
-      currentTarget.current.z = THREE.MathUtils.damp(currentTarget.current.z, desiredTarget.current.z, 7.5, delta);
+      cam.position.set(
+        THREE.MathUtils.damp(cam.position.x, desiredPos.current.x, 7.5, delta),
+        THREE.MathUtils.damp(cam.position.y, desiredPos.current.y, 7.5, delta),
+        THREE.MathUtils.damp(cam.position.z, desiredPos.current.z, 7.5, delta)
+      );
+      currentTarget.current.set(
+        THREE.MathUtils.damp(currentTarget.current.x, desiredTarget.current.x, 7.5, delta),
+        THREE.MathUtils.damp(currentTarget.current.y, desiredTarget.current.y, 7.5, delta),
+        THREE.MathUtils.damp(currentTarget.current.z, desiredTarget.current.z, 7.5, delta)
+      );
     }
 
-    camera.lookAt(currentTarget.current);
+    cam.lookAt(currentTarget.current);
 
     // Directional monochrome sun sweeps across the tower during scroll
     if (keyLightRef.current) {
@@ -156,9 +161,9 @@ export function SceneController() {
 
     // Keep waking frameloop="demand" only while motion has not yet settled
     const progressDiff = Math.abs(targetP - scrollState.smoothProgress);
-    const posDiff = camera.position.distanceTo(desiredPos.current);
+    const posDiff = cam.position.distanceTo(desiredPos.current);
     if (progressDiff > 0.0004 || posDiff > 0.003) {
-      invalidate();
+      state.invalidate();
     } else {
       scrollState.smoothProgress = targetP;
     }

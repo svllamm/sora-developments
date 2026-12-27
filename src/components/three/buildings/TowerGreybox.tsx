@@ -60,8 +60,9 @@ export function TowerGreybox() {
   const { floorSpecs, totalHeight, unitBoxGeo, unitEdgeGeo, planGeo, planAccentGeo } =
     useMemo(() => {
       let cursorY = 0;
-      const specs = floors.map((f) => {
-        const spec = {
+      const specs = [];
+      for (const f of floors) {
+        specs.push({
           index: f.index,
           levelLabel: f.levelLabel,
           baseY: cursorY,
@@ -72,10 +73,9 @@ export function TowerGreybox() {
           offsetZ: f.massing.offsetZ ?? 0,
           isPodium: Boolean(f.massing.isPodium),
           isCrown: Boolean(f.massing.isCrown),
-        };
+        });
         cursorY += f.massing.height;
-        return spec;
-      });
+      }
 
       const box = new THREE.BoxGeometry(1, 1, 1);
       const edges = new THREE.EdgesGeometry(box);
