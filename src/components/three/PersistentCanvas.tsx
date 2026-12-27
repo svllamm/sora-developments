@@ -3,8 +3,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
-import { detectHardwareProfile } from "@/lib/deviceTier";
+import { detectHardwareProfile, isSoftwareRenderer } from "@/lib/deviceTier";
 import { useSceneStore } from "@/store/useSceneStore";
+import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { DevFpsCounter, PerfProbe } from "./DevFpsCounter";
 import { Plinth } from "./Plinth";
 import { SceneController } from "./SceneController";
@@ -85,58 +86,88 @@ export function PersistentCanvas() {
   return (
     <>
       <div
-        className={`fixed inset-0 z-0 ${
+        className={`fixed inset-0 z-0 h-dvh w-full ${
           interactive ? "pointer-events-auto" : "pointer-events-none"
         }`}
         aria-hidden={!interactive}
       >
-        <Canvas
-          frameloop="demand"
-          shadows="percentage"
-          dpr={effectiveDpr}
-          camera={{ position: [0.05, 13.8, 2.35], fov: 38, near: 0.1, far: 120 }}
-          gl={{
-            antialias: true,
-            alpha: false,
-            powerPreference: "high-performance",
-            preserveDrawingBuffer: false,
-          }}
-          onCreated={({ gl }) => {
-            const dom = gl.domElement;
-            const onLost = (e: Event) => {
-              e.preventDefault();
-              setContextLost(true);
-            };
-            const onRestored = () => {
-              setContextLost(false);
-            };
-            dom.addEventListener("webglcontextlost", onLost, false);
-            dom.addEventListener("webglcontextrestored", onRestored, false);
-          }}
-        >
-          <PerformanceMonitor
-            onIncline={() => {
-              setPerfStatus("inclined");
-              setEffectiveDpr(Math.min(maxDpr, +(effectiveDpr + 0.25).toFixed(2)));
+        <CanvasErrorBoundary>
+          <Canvas
+            frameloop="demand"
+            shadows="percentage"
+            dpr={effectiveDpr}
+            camera={{ position: [0.05, 14.2, 2.35], fov: 38, near: 0.1, far: 120 }}
+            gl={{
+              antialias: true,
+              alpha: false,
+              powerPreference: "high-performance",
+              preserveDrawingBuffer: false,
             }}
-            onDecline={() => {
-              setPerfStatus("declined");
-              setEffectiveDpr(Math.max(1, +(effectiveDpr - 0.25).toFixed(2)));
-            }}
-            onFallback={() => {
-              setPerfStatus("fallback");
-              setEffectiveDpr(1);
+            onCreated={({ gl, invalidate }) => {
+              const dom = gl.domElement;
+              const onLost = (e: Event) => {
+                e.preventDefault();
+                setContextLost(true);
+              };
+              const onRestored = () => {
+                setContextLost(false);
+                invalidate();
+              };
+              dom.addEventListener("webglcontextlost", onLost, false);
+              dom.addEventListener("webglcontextrestored", onRestored, false);
+
+              // Inspect real WebGL GPU renderer without creating a throwaway context
+              try {
+                const rawGl = gl.getContext();
+                const debugInfo = rawGl.getExtension("WEBGL_debug_renderer_info");
+                const gpuName = debugInfo
+                  ? String(rawGl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) ?? "unknown")
+                  : "unknown";
+                const cores = typeof navigator.hardwareConcurrency === "number" ? navigator.hardwareConcurrency : 4;
+                if (isSoftwareRenderer(gpuName) && cores <= 2) {
+                  applyHardwareProfile({
+                    tier: "low",
+                    webglSupported: true,
+                    isTouchDevice: window.matchMedia("(pointer: coarse)").matches,
+                    initialDpr: 1,
+                    maxDpr: 1,
+                    shadowMapSize: 512,
+                    rendererName: gpuName,
+                  });
+                }
+              } catch {
+                // Keep default mid/high profile if debug extension is restricted
+              }
+
+              // Guarantee the initial floorplan renders immediately on load under frameloop="demand"
+              invalidate();
+              requestAnimationFrame(() => invalidate());
             }}
           >
-            <SceneController />
-            <Plinth
-              color={towerProject.lighting.plinthColor}
-              edgeColor={towerProject.lighting.edgeColor}
-            />
-            <TowerGreybox />
-            {process.env.NODE_ENV === "development" && <PerfProbe />}
-          </PerformanceMonitor>
-        </Canvas>
+            <PerformanceMonitor
+              onIncline={() => {
+                setPerfStatus("inclined");
+                setEffectiveDpr(Math.min(maxDpr, +(effectiveDpr + 0.25).toFixed(2)));
+              }}
+              onDecline={() => {
+                setPerfStatus("declined");
+                setEffectiveDpr(Math.max(1, +(effectiveDpr - 0.25).toFixed(2)));
+              }}
+              onFallback={() => {
+                setPerfStatus("fallback");
+                setEffectiveDpr(1);
+              }}
+            >
+              <SceneController />
+              <Plinth
+                color={towerProject.lighting.plinthColor}
+                edgeColor={towerProject.lighting.edgeColor}
+              />
+              <TowerGreybox />
+              {process.env.NODE_ENV === "development" && <PerfProbe />}
+            </PerformanceMonitor>
+          </Canvas>
+        </CanvasErrorBoundary>
       </div>
 
       <DevFpsCounter />

@@ -18,7 +18,7 @@ const perfTelemetry = {
  * Records frame interval and WebGL render counters on every demand render.
  */
 export function PerfProbe() {
-  const { gl } = useThree();
+  const { gl, invalidate } = useThree();
 
   useFrame(() => {
     const now = performance.now();
@@ -33,6 +33,12 @@ export function PerfProbe() {
     perfTelemetry.calls = gl.info.render.calls;
     perfTelemetry.triangles = gl.info.render.triangles;
     perfTelemetry.frameCount += 1;
+
+    // On the very first frame, useFrame runs before WebGLRenderer populates info counters;
+    // request one follow-up frame so the dev badge reports real calls/tris immediately.
+    if (perfTelemetry.frameCount === 1) {
+      invalidate();
+    }
   });
 
   return null;
