@@ -88,6 +88,9 @@ export function SceneController() {
   const transitioningRef = useRef(false);
 
   const isDetail = routeMode === "project-detail";
+  const isProjects = routeMode === "projects";
+  const isAbout = routeMode === "about";
+  const isContact = routeMode === "contact";
   const { lighting, floors } = towerProject;
 
   // Pre-compute each floor's top elevation for accurate top-angled focus framing
@@ -115,16 +118,53 @@ export function SceneController() {
     invalidate();
   }, [size.width, size.height, invalidate]);
 
-  // Trigger a one-shot camera focus whenever switching into Detail or selecting/resetting a floor
+  // Trigger camera framing whenever route, floor, or reset changes
   useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    const isPortrait = aspect < 0.85;
+
+    if (isProjects) {
+      // Right-shifted showcase on desktop beside project switcher; lifted above bottom list on mobile
+      const dist = isPortrait ? 1.48 : 1.04;
+      const rightOffset = isPortrait ? 0 : -2.35;
+      const basePos = new THREE.Vector3(8.8 * dist, 5.2 * dist, 11.2 * dist);
+      const baseTgt = new THREE.Vector3(0, isPortrait ? 1.45 : 2.85, 0);
+      const fwdX = baseTgt.x - basePos.x;
+      const fwdZ = baseTgt.z - basePos.z;
+      const len = Math.hypot(fwdX, fwdZ) || 1;
+      const rX = -fwdZ / len;
+      const rZ = fwdX / len;
+
+      desiredTarget.current.set(baseTgt.x + rX * rightOffset, baseTgt.y, baseTgt.z + rZ * rightOffset);
+      desiredPos.current.set(basePos.x + rX * rightOffset, basePos.y, basePos.z + rZ * rightOffset);
+      transitioningRef.current = true;
+      invalidate();
+      return;
+    }
+
+    if (isAbout) {
+      // Calm elevated architectural study angle framing the exploded slabs softly
+      desiredTarget.current.set(isPortrait ? 0 : -1.9, 4.1, 0);
+      desiredPos.current.set(isPortrait ? 13.5 : 11.2, 8.8, isPortrait ? 14.5 : 12.2);
+      transitioningRef.current = true;
+      invalidate();
+      return;
+    }
+
+    if (isContact) {
+      // Clean oblique top-down drafting table view over the floorplan lines
+      desiredTarget.current.set(isPortrait ? 0 : -1.9, 0, 0.25);
+      desiredPos.current.set(isPortrait ? 0.1 : -1.65, isPortrait ? 14.2 : 11.8, isPortrait ? 3.2 : 2.9);
+      transitioningRef.current = true;
+      invalidate();
+      return;
+    }
+
     if (!isDetail) {
       transitioningRef.current = false;
       invalidate();
       return;
     }
-
-    const aspect = size.width / Math.max(1, size.height);
-    const isPortrait = aspect < 0.85;
 
     if (selectedFloorIndex === null) {
       const mobileDist = isPortrait ? 1.38 : 1.0;
@@ -169,6 +209,9 @@ export function SceneController() {
     invalidate();
   }, [
     isDetail,
+    isProjects,
+    isAbout,
+    isContact,
     selectedFloorIndex,
     cameraResetNonce,
     sheetMode,
@@ -182,6 +225,41 @@ export function SceneController() {
   useFrame((state, rawDelta) => {
     const cam = state.camera;
     const delta = Math.min(rawDelta, 0.05);
+
+    if (isProjects || isAbout || isContact) {
+      if (keyLightRef.current) {
+        keyLightRef.current.position.set(10, 14, 8);
+      }
+      if (transitioningRef.current) {
+        if (reducedMotion) {
+          cam.position.copy(desiredPos.current);
+          currentTarget.current.copy(desiredTarget.current);
+          transitioningRef.current = false;
+        } else {
+          cam.position.set(
+            THREE.MathUtils.damp(cam.position.x, desiredPos.current.x, 5.5, delta),
+            THREE.MathUtils.damp(cam.position.y, desiredPos.current.y, 5.5, delta),
+            THREE.MathUtils.damp(cam.position.z, desiredPos.current.z, 5.5, delta)
+          );
+          currentTarget.current.set(
+            THREE.MathUtils.damp(currentTarget.current.x, desiredTarget.current.x, 5.5, delta),
+            THREE.MathUtils.damp(currentTarget.current.y, desiredTarget.current.y, 5.5, delta),
+            THREE.MathUtils.damp(currentTarget.current.z, desiredTarget.current.z, 5.5, delta)
+          );
+          const posDiff = cam.position.distanceTo(desiredPos.current);
+          const tgtDiff = currentTarget.current.distanceTo(desiredTarget.current);
+          if (posDiff < 0.01 && tgtDiff < 0.01) {
+            cam.position.copy(desiredPos.current);
+            currentTarget.current.copy(desiredTarget.current);
+            transitioningRef.current = false;
+          } else {
+            state.invalidate();
+          }
+        }
+        cam.lookAt(currentTarget.current);
+      }
+      return;
+    }
 
     if (isDetail) {
       const controls = controlsRef.current;

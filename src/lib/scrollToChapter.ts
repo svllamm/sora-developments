@@ -25,9 +25,12 @@ export function scrollToChapter(index: number, reducedMotion: boolean): void {
       : Math.round(maxScroll * ([0, 1 / 3, 2 / 3, 1][index] ?? 0));
 
   if (activeLenis) {
-    activeLenis.scrollTo(top, {
+    // Re-measure document height in case viewport/route changed since Lenis mounted
+    activeLenis.resize();
+    const target = index === 3 ? activeLenis.limit : Math.min(activeLenis.limit, top);
+    activeLenis.scrollTo(target, {
       immediate: reducedMotion,
-      duration: reducedMotion ? 0 : 0.9,
+      duration: reducedMotion ? 0 : 0.75,
       force: true,
     });
     return;

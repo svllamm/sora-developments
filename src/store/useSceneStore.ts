@@ -31,12 +31,16 @@ interface SceneState {
   perfStatus: PerfStatus;
   rendererName: string;
 
+  // Contact floorplan completion state (Phase 1C)
+  contactPlanCompleted: boolean;
+
   // Interactive drawer/sheet lock hook
   overlayOpen: boolean;
 
   setRouteMode: (mode: RouteMode) => void;
   setActiveProjectSlug: (slug: string) => void;
   setActiveChapter: (chapter: 0 | 1 | 2 | 3) => void;
+  setContactPlanCompleted: (completed: boolean) => void;
   selectFloor: (floorIndex: number | null) => void;
   setHoveredFloor: (floorIndex: number | null) => void;
   selectUnit: (unitId: string | null, openSheet?: boolean) => void;
@@ -82,6 +86,8 @@ export const useSceneStore = create<SceneState>((set) => ({
   perfStatus: "nominal",
   rendererName: "unknown",
 
+  contactPlanCompleted: false,
+
   overlayOpen: false,
 
   setRouteMode: (routeMode) =>
@@ -101,6 +107,7 @@ export const useSceneStore = create<SceneState>((set) => ({
   setActiveProjectSlug: (activeProjectSlug) => set({ activeProjectSlug }),
   setActiveChapter: (chapter) =>
     set((state) => (state.activeChapter === chapter ? state : { activeChapter: chapter })),
+  setContactPlanCompleted: (contactPlanCompleted) => set({ contactPlanCompleted }),
 
   selectFloor: (floorIndex) =>
     set({

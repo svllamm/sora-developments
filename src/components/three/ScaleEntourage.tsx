@@ -68,7 +68,8 @@ const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
  */
 export function ScaleEntourage({ contextMasses }: ScaleEntourageProps) {
   const routeMode = useSceneStore((s) => s.routeMode);
-  const isDetail = routeMode === "project-detail";
+  const showFull = routeMode === "project-detail" || routeMode === "projects";
+  const showQuiet = routeMode === "about" || routeMode === "contact";
 
   const trunkRef = useRef<THREE.InstancedMesh | null>(null);
   const crownRef = useRef<THREE.InstancedMesh | null>(null);
@@ -123,9 +124,9 @@ export function ScaleEntourage({ contextMasses }: ScaleEntourageProps) {
   }, [trunkGeo, crownGeo, bodyGeo, headGeo, ctxWindowGeo]);
 
   useFrame(() => {
-    const p = isDetail ? 1 : scrollState.smoothProgress;
-    // Scale entourage emerges smoothly in Chapter 03 alongside context blocks
-    const reveal = isDetail ? 1 : smoothstep(0.56, 0.84, p);
+    const p = showFull ? 1 : scrollState.smoothProgress;
+    // Scale entourage shows on Project Details, Projects lineup, and Home Ch03-04
+    const reveal = showQuiet ? 0 : showFull ? 1 : smoothstep(0.56, 0.84, p);
 
     if (ctxLinesRef.current) {
       ctxLinesRef.current.visible = reveal > 0.05;
@@ -190,7 +191,7 @@ export function ScaleEntourage({ contextMasses }: ScaleEntourageProps) {
   return (
     <group name="scale-entourage">
       {/* Subtle window lines on quiet background context buildings */}
-      <lineSegments ref={ctxLinesRef} geometry={ctxWindowGeo} visible={isDetail}>
+      <lineSegments ref={ctxLinesRef} geometry={ctxWindowGeo} visible={showFull}>
         <lineBasicMaterial color="#9E9E98" transparent opacity={0.28} />
       </lineSegments>
 

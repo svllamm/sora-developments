@@ -126,6 +126,7 @@ export function TowerGreybox() {
   const hoveredFloorIndex = useSceneStore((s) => s.hoveredFloorIndex);
   const selectedUnitId = useSceneStore((s) => s.selectedUnitId);
   const hoveredUnitId = useSceneStore((s) => s.hoveredUnitId);
+  const contactPlanCompleted = useSceneStore((s) => s.contactPlanCompleted);
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
 
   const selectFloor = useSceneStore((s) => s.selectFloor);
@@ -140,9 +141,13 @@ export function TowerGreybox() {
   const floorRefs = useRef<FloorRuntime[]>([]);
   const floorStatesRef = useRef<FacadeFloorState[]>([]);
   const pointerDownRef = useRef<PointerDownMeta | null>(null);
+  const contactDrawRef = useRef(0.42);
 
   const { lighting, floors, contextMasses } = towerProject;
   const isDetail = routeMode === "project-detail";
+  const isProjects = routeMode === "projects";
+  const isAbout = routeMode === "about";
+  const isContact = routeMode === "contact";
 
   // Pre-compute cumulative floor elevations and shared unit geometries
   const { floorSpecs, unitBoxGeo, unitEdgeGeo, planGeo, planAccentGeo, hatchTexture } =
@@ -234,9 +239,14 @@ export function TowerGreybox() {
 
   // Wake demand loop whenever interactive selection/route state changes
   useEffect(() => {
+    if (isContact && !contactPlanCompleted) {
+      contactDrawRef.current = 0.42;
+    }
     invalidate();
   }, [
-    isDetail,
+    routeMode,
+    isContact,
+    contactPlanCompleted,
     selectedFloorIndex,
     hoveredFloorIndex,
     selectedUnitId,
@@ -259,22 +269,60 @@ export function TowerGreybox() {
     };
   }, [isDetail, hoveredFloorIndex, hoveredUnitId]);
 
-  // Animate extrusion (Home) or cutaway slice (Project Details) inside frameloop="demand"
+  // Animate extrusion (Home), showcase (Projects), exploded study (About),
+  // blueprint reveal (Contact), or cutaway slice (Project Details)
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
-    const p = isDetail ? 1 : scrollState.smoothProgress;
+    const p = isDetail || isProjects ? 1 : scrollState.smoothProgress;
     let needsMoreFrames = false;
 
-    // 1. 2D floorplan lines
-    const planFade = isDetail ? 0.35 : 1 - smoothstep(0.1, 0.5, p) * 0.58;
-    if (floorPlanMatRef.current) {
-      floorPlanMatRef.current.opacity = 0.24 * planFade;
-    }
-    if (floorPlanAccentMatRef.current) {
-      floorPlanAccentMatRef.current.opacity = 0.88 * planFade;
+    // 1. 2D floorplan lines & progressive draw-in on Contact submission
+    const totalPlanVerts = planGeo.getAttribute("position").count;
+    const totalAccentVerts = planAccentGeo.getAttribute("position").count;
+
+    if (isContact) {
+      const targetDraw = contactPlanCompleted ? 1 : 0.42;
+      if (reducedMotion) {
+        contactDrawRef.current = targetDraw;
+      } else {
+        contactDrawRef.current = THREE.MathUtils.damp(
+          contactDrawRef.current,
+          targetDraw,
+          3.4,
+          delta
+        );
+      }
+      if (Math.abs(contactDrawRef.current - targetDraw) > 0.002) {
+        needsMoreFrames = true;
+      } else {
+        contactDrawRef.current = targetDraw;
+      }
+
+      // Snap draw count to even line-segment pairs
+      const pCount = Math.floor((totalPlanVerts * contactDrawRef.current) / 2) * 2;
+      const aCount = Math.floor((totalAccentVerts * contactDrawRef.current) / 2) * 2;
+      planGeo.setDrawRange(0, pCount);
+      planAccentGeo.setDrawRange(0, aCount);
+    } else {
+      planGeo.setDrawRange(0, totalPlanVerts);
+      planAccentGeo.setDrawRange(0, totalAccentVerts);
     }
 
-    // 2. Floor slabs (Home extrusion vs Detail cutaway slice)
+    const planFade = isContact
+      ? 1
+      : isAbout
+      ? 0.55
+      : isDetail || isProjects
+      ? 0.35
+      : 1 - smoothstep(0.1, 0.5, p) * 0.58;
+    if (floorPlanMatRef.current) {
+      floorPlanMatRef.current.opacity = (isContact ? 0.38 : 0.24) * planFade;
+    }
+    if (floorPlanAccentMatRef.current) {
+      floorPlanAccentMatRef.current.opacity = (isContact ? 0.96 : 0.88) * planFade;
+    }
+
+    // 2. Floor slabs per route mode
     let maxVisibleTop = 0;
     const count = floorSpecs.length;
 
@@ -283,7 +331,49 @@ export function TowerGreybox() {
       if (!runtime || !runtime.group) continue;
       const spec = floorSpecs[i];
 
-      if (!isDetail) {
+      if (isContact) {
+        runtime.group.visible = false;
+        floorStatesRef.current[i] = {
+          visible: false,
+          centerY: spec.baseY,
+          slabHeight: 0,
+          scaleYRatio: 0,
+          isSelected: false,
+        };
+        continue;
+      }
+
+      if (isAbout) {
+        // Quiet exploded architectural massing study (wireframe-forward, no facade clutter)
+        runtime.group.visible = true;
+        const spreadY = spec.baseY + i * 0.22;
+        const slabH = spec.height * 0.34;
+        runtime.group.position.set(spec.offsetX, spreadY + slabH / 2, spec.offsetZ);
+        runtime.group.scale.set(spec.width, slabH, spec.depth);
+        runtime.lift = 0;
+        runtime.opacity = 0.28;
+
+        floorStatesRef.current[i] = {
+          visible: false,
+          centerY: spreadY,
+          slabHeight: 0,
+          scaleYRatio: 0,
+          isSelected: false,
+        };
+
+        if (runtime.meshMat) {
+          runtime.meshMat.transparent = true;
+          runtime.meshMat.opacity = 0.22;
+          runtime.meshMat.depthWrite = false;
+          runtime.meshMat.color.set("#EFEFEA");
+        }
+        if (runtime.edgeMat) {
+          runtime.edgeMat.opacity = 0.45;
+        }
+        continue;
+      }
+
+      if (!isDetail && !isProjects) {
         const t = i / Math.max(1, count - 1);
         const start = 0.09 + t * 0.28;
         const end = start + 0.14;
@@ -428,23 +518,32 @@ export function TowerGreybox() {
       }
     }
 
-    // 3. Structural core (dark architectural grey, tucked neatly inside visible floors)
+    // 3. Structural core (hidden on Contact & About exploded study)
     if (coreMeshRef.current) {
-      const coreH =
-        isDetail && selectedFloorIndex !== null
-          ? Math.max(0, maxVisibleTop - 0.04)
-          : Math.max(0, maxVisibleTop - 0.08);
-      coreMeshRef.current.visible = coreH > 0.02;
-      coreMeshRef.current.scale.set(0.72, Math.max(0.002, coreH), 0.64);
-      coreMeshRef.current.position.set(0.05, coreH / 2, -0.02);
+      if (isContact || isAbout) {
+        coreMeshRef.current.visible = false;
+      } else {
+        const coreH =
+          isDetail && selectedFloorIndex !== null
+            ? Math.max(0, maxVisibleTop - 0.04)
+            : Math.max(0, maxVisibleTop - 0.08);
+        coreMeshRef.current.visible = coreH > 0.02;
+        coreMeshRef.current.scale.set(0.72, Math.max(0.002, coreH), 0.64);
+        coreMeshRef.current.position.set(0.05, coreH / 2, -0.02);
+      }
     }
 
     // 4. Context massing blocks
     for (let i = 0; i < contextMasses.length; i++) {
       const grp = contextRefs.current[i];
       if (!grp) continue;
+      if (isContact || isAbout) {
+        grp.visible = false;
+        continue;
+      }
       const ctx = contextMasses[i];
-      const localP = isDetail ? 1 : smoothstep(0.52 + i * 0.035, 0.7 + i * 0.035, p);
+      const localP =
+        isDetail || isProjects ? 1 : smoothstep(0.52 + i * 0.035, 0.7 + i * 0.035, p);
       if (localP <= 0.003) {
         grp.visible = false;
         continue;
