@@ -60,7 +60,6 @@ export function Plinth({
     if (!gridMatRef.current) return;
     if (routeMode === "home") {
       const p = scrollState.smoothProgress;
-      // Pure dusk waterfront in Hero (p < 0.14) and Horizon (p > 0.72); crisp glowing grid in Plan/Extrude
       if (p < 0.145 || p > 0.58) {
         gridMatRef.current.opacity = 0;
       } else if (p < 0.38) {
@@ -68,8 +67,12 @@ export function Plinth({
       } else {
         gridMatRef.current.opacity = 0.08;
       }
+    } else if (routeMode === "contact") {
+      gridMatRef.current.opacity = 0.15;
+    } else if (routeMode === "about") {
+      gridMatRef.current.opacity = 0.1;
     } else {
-      gridMatRef.current.opacity = fullBleed ? 0.11 : 0.09;
+      gridMatRef.current.opacity = 0;
     }
   });
 

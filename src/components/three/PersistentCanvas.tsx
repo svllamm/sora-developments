@@ -38,7 +38,6 @@ export function PersistentCanvas() {
   const routeMode = useSceneStore((s) => s.routeMode);
   const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
 
-  const isHome = routeMode === "home";
   const activeProject =
     routeMode === "projects" || routeMode === "project-detail"
       ? getProjectBySlug(activeProjectSlug) ?? getDefaultProject()
@@ -169,9 +168,9 @@ export function PersistentCanvas() {
             >
               <SceneController />
               <Plinth
-                color={isHome ? "#1C121B" : "#C7B09E"}
-                edgeColor={isHome ? "#F0A875" : "#32212F"}
-                shadowOpacity={activeProject.archetype === "cantilever" ? 0.3 : 0.24}
+                color="#1C121B"
+                edgeColor="#F0A875"
+                shadowOpacity={activeProject.archetype === "cantilever" ? 0.34 : 0.24}
                 fullBleed
               />
               <DuskWaterfrontLayers />

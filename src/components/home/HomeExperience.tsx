@@ -125,7 +125,7 @@ export function HomeExperience() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[55%] bg-gradient-to-t from-[#1C121B]/90 via-[#1C121B]/52 to-transparent md:hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[56%] bg-gradient-to-t from-[#1C121B]/96 via-[#1C121B]/82 to-transparent md:hidden"
         />
 
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-end md:justify-center">

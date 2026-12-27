@@ -151,11 +151,12 @@ export function TowerGreybox() {
   const isAbout = routeMode === "about";
   const isContact = routeMode === "contact";
   const isHome = routeMode === "home";
+  const isDuskBlueprint = isHome || isContact || isAbout;
   const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
   const goldenMode = isSoraGoldenMode(routeMode, activeProjectSlug);
-  const slabColor = isHome ? "#CBB9AE" : goldenMode ? "#F4EAE0" : "#ECECE7";
-  const podiumColor = isHome ? "#BCA79C" : goldenMode ? "#EBDCCF" : "#E0E0DA";
-  const edgeHex = isHome ? "#F0A875" : goldenMode ? "#32212F" : lighting.edgeColor;
+  const slabColor = "#CBB9AE";
+  const podiumColor = "#BCA79C";
+  const edgeHex = isDuskBlueprint ? "#F0A875" : "#32212F";
 
   // Pre-compute cumulative floor elevations and shared unit geometries
   const { floorSpecs, unitBoxGeo, unitEdgeGeo, planGeo, planAccentGeo, hatchTexture } =
@@ -296,7 +297,7 @@ export function TowerGreybox() {
         contactDrawRef.current = THREE.MathUtils.damp(
           contactDrawRef.current,
           targetDraw,
-          3.4,
+          5.2,
           delta
         );
       }
@@ -608,21 +609,21 @@ export function TowerGreybox() {
 
   return (
     <group name="sora-one-tower">
-      {/* Grounded 2D floorplan drawing (glowing apricot on dark #1C121B Home ground) */}
+      {/* Grounded 2D floorplan drawing (glowing apricot on dark #1C121B) */}
       <lineSegments geometry={planGeo}>
         <lineBasicMaterial
           ref={floorPlanMatRef}
-          color={isHome ? "#F0A875" : lighting.edgeColor}
+          color="#F0A875"
           transparent
-          opacity={isHome ? 0.42 : 0.24}
+          opacity={isDuskBlueprint ? 0.44 : 0.28}
         />
       </lineSegments>
       <lineSegments geometry={planAccentGeo}>
         <lineBasicMaterial
           ref={floorPlanAccentMatRef}
-          color={isHome ? "#F6B98D" : lighting.edgeColor}
+          color="#F6B98D"
           transparent
-          opacity={isHome ? 0.98 : 0.88}
+          opacity={isDuskBlueprint ? 0.98 : 0.88}
         />
       </lineSegments>
 
@@ -829,16 +830,16 @@ export function TowerGreybox() {
         >
           <mesh geometry={unitBoxGeo} receiveShadow>
             <meshStandardMaterial
-              color={isHome ? "#412F3F" : goldenMode ? "#6F5864" : "#DCDCD7"}
+              color="#412F3F"
               roughness={0.95}
               metalness={0}
             />
           </mesh>
           <lineSegments geometry={unitEdgeGeo}>
             <lineBasicMaterial
-              color={isHome ? "#73546A" : edgeHex}
+              color="#73546A"
               transparent
-              opacity={isHome ? 0.28 : goldenMode ? 0.2 : 0.09}
+              opacity={0.28}
             />
           </lineSegments>
         </group>

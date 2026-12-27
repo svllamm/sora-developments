@@ -12,7 +12,7 @@ interface ProjectDetailViewProps {
 
 /**
  * Full-viewport interactive 3D project stage.
- * Empty space lets pointer drags orbit the building unobstructed.
+ * Dark dusk edge controls contrast cleanly against the cream UnitDrawer sheet.
  */
 export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   const selectedFloorIndex = useSceneStore((s) => s.selectedFloorIndex);
@@ -31,36 +31,43 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   return (
     <main className="pointer-events-none fixed inset-0 z-20">
       {/* Side floor selector rail */}
-      <FloorRail floors={project.floors} golden />
+      <FloorRail floors={project.floors} />
 
-      {/* Bottom-left architectural metadata & reset control */}
+      {/* Borderless bottom-left dusk caption & reset control */}
       <div
         className={`safe-px pointer-events-none fixed inset-x-0 bottom-5 z-20 transition-opacity duration-200 md:right-auto md:bottom-8 md:left-24 ${
           hideBottomCaption ? "opacity-0 md:opacity-100" : "opacity-100"
         }`}
       >
-        <div className="pointer-events-auto ml-16 max-w-sm border border-ink bg-[#EBDDD0]/94 p-4 text-[#32212F] backdrop-blur-sm md:ml-0 md:p-5">
-          <p className="text-[14px] font-medium tracking-[0.12em] text-ink uppercase tabular-nums">
-            {project.code} · {project.location}
-          </p>
-          <h1 className="font-display mt-1 text-[34px] leading-none text-ink md:text-[42px]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed bottom-0 left-0 -z-10 hidden h-64 w-[520px] bg-gradient-to-tr from-[#1C121B]/88 via-[#1C121B]/46 to-transparent md:block"
+        />
+        <div className="pointer-events-auto ml-16 max-w-sm bg-gradient-to-t from-[#1C121B]/82 via-[#1C121B]/48 to-transparent p-3 text-[#EBDDD0] md:ml-0 md:bg-none md:p-0">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="h-px w-6 bg-[#F0A875]" />
+            <p className="text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0]/85 uppercase tabular-nums">
+              {project.code} · {project.location}
+            </p>
+          </div>
+          <h1 className="font-display mt-1.5 text-[36px] leading-none font-extralight text-[#EBDDD0] md:text-[48px]">
             {project.name}
           </h1>
-          <p className="mt-2 text-[14px] text-ink-strong tabular-nums">
+          <p className="mt-2 text-[14px] text-[#EBDDD0]/82 tabular-nums md:text-[16px]">
             {project.floors.length} Floors · {project.heightMeters} m · {project.totalAreaSqm}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-hairline pt-3">
+          <div className="mt-3.5 flex flex-wrap items-center gap-3">
             {selectedFloorIndex !== null ? (
               <button
                 type="button"
                 onClick={resetBuildingView}
-                className="sora-cta-apricot min-h-[40px] cursor-pointer px-4 text-[14px] font-semibold transition-colors"
+                className="min-h-[42px] cursor-pointer bg-[#EBDDD0] px-5 text-[14px] font-medium tracking-[0.12em] text-[#1C121B] uppercase transition-colors hover:bg-[#F0A875]"
               >
                 Full building
               </button>
             ) : (
-              <span className="text-[14px] font-medium text-ink">
+              <span className="text-[14px] font-normal text-[#EBDDD0]/80">
                 Drag to orbit · Tap any floor
               </span>
             )}
@@ -68,7 +75,7 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
         </div>
       </div>
 
-      {/* Responsive unit drawer (desktop) / two-state bottom sheet (mobile) */}
+      {/* Responsive cream unit drawer (alternating contrast against dark 3D stage) */}
       <UnitDrawer floors={project.floors} golden />
     </main>
   );

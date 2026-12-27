@@ -372,11 +372,11 @@ export function SoraOneStreetscape() {
 
   return (
     <group ref={rootRef} name="sora-one-streetscape" visible={isDetail}>
-      {/* PBR Textured Asphalt Boulevard (lifted tint at dusk so lane texture & curbs read clearly) */}
+      {/* PBR Textured Asphalt Boulevard (lifted dusk tone across site) */}
       <mesh position={[0, 0.015, 5.4]} receiveShadow>
         <boxGeometry args={[28, 0.03, 3.6]} />
         <meshStandardMaterial
-          color={routeMode === "home" ? "#5A4B56" : "#FFFFFF"}
+          color="#5A4B56"
           map={asphalt.map}
           normalMap={asphalt.normalMap}
           normalScale={new THREE.Vector2(0.75, 0.75)}
@@ -390,7 +390,7 @@ export function SoraOneStreetscape() {
       <mesh position={[0, 0.045, 2.8]} receiveShadow>
         <boxGeometry args={[28, 0.09, 1.6]} />
         <meshStandardMaterial
-          color={routeMode === "home" ? "#B09D97" : "#FFFFFF"}
+          color="#B09D97"
           map={paver.map}
           normalMap={paver.normalMap}
           normalScale={new THREE.Vector2(0.45, 0.45)}
@@ -404,7 +404,7 @@ export function SoraOneStreetscape() {
       <mesh position={[0, 0.045, 8.15]} receiveShadow>
         <boxGeometry args={[28, 0.09, 1.9]} />
         <meshStandardMaterial
-          color={routeMode === "home" ? "#A3908B" : "#FFFFFF"}
+          color="#A3908B"
           map={paver.map}
           normalMap={paver.normalMap}
           normalScale={new THREE.Vector2(0.45, 0.45)}

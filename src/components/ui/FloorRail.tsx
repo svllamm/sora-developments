@@ -5,14 +5,13 @@ import { useSceneStore } from "@/store/useSceneStore";
 
 interface FloorRailProps {
   floors: Floor[];
-  golden?: boolean;
 }
 
 /**
- * Compact vertical floor selector on the left edge of Project Details.
- * Touch targets are >= 40–44px for thumb ergonomics on mid-range mobile.
+ * Compact dark translucent floor selector rail on the left edge of Project Details.
+ * Touch targets are >= 38–44px for thumb ergonomics on mid-range mobile.
  */
-export function FloorRail({ floors, golden = false }: FloorRailProps) {
+export function FloorRail({ floors }: FloorRailProps) {
   const selectedFloorIndex = useSceneStore((s) => s.selectedFloorIndex);
   const hoveredFloorIndex = useSceneStore((s) => s.hoveredFloorIndex);
   const selectFloor = useSceneStore((s) => s.selectFloor);
@@ -20,25 +19,21 @@ export function FloorRail({ floors, golden = false }: FloorRailProps) {
   const resetBuildingView = useSceneStore((s) => s.resetBuildingView);
 
   const ordered = [...floors].reverse();
-  const activeClasses = golden
-    ? "bg-[#F0A875] text-[#32212F] font-semibold"
-    : "bg-ink text-white font-semibold";
-  const idleBg = golden ? "bg-[#EBDDD0]/94" : "bg-paper/92";
 
   return (
     <nav
       aria-label="Floor levels"
       data-lenis-prevent
-      className={`pointer-events-auto fixed top-20 left-3 z-30 flex max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain border border-ink backdrop-blur-sm md:top-24 md:left-5 ${idleBg}`}
+      className="pointer-events-auto fixed top-24 left-3 z-30 flex max-h-[calc(100dvh-10rem)] flex-col overflow-y-auto overscroll-contain border border-[#EBDDD0]/22 bg-[#1C121B]/78 backdrop-blur-md md:top-24 md:left-5"
     >
       <button
         type="button"
         onClick={resetBuildingView}
         aria-pressed={selectedFloorIndex === null}
-        className={`flex min-h-[44px] min-w-[52px] cursor-pointer items-center justify-center border-b border-ink px-2 text-[14px] transition-colors ${
+        className={`flex min-h-[44px] min-w-[52px] cursor-pointer items-center justify-center border-b border-[#EBDDD0]/20 px-2 text-[14px] tracking-[0.06em] uppercase transition-colors ${
           selectedFloorIndex === null
-            ? activeClasses
-            : "bg-transparent text-ink hover:bg-white/70"
+            ? "bg-[#F0A875] font-medium text-[#1C121B]"
+            : "bg-transparent text-[#EBDDD0] hover:bg-[#EBDDD0]/12"
         }`}
       >
         All
@@ -58,12 +53,12 @@ export function FloorRail({ floors, golden = false }: FloorRailProps) {
             }}
             aria-pressed={active}
             aria-label={`${floor.levelLabel} — ${floor.name}`}
-            className={`flex min-h-[38px] min-w-[52px] cursor-pointer items-center justify-center border-b border-hairline px-2 text-[14px] font-medium tabular-nums transition-colors last:border-b-0 ${
+            className={`flex min-h-[38px] min-w-[52px] cursor-pointer items-center justify-center border-b border-[#EBDDD0]/12 px-2 text-[14px] font-normal tabular-nums transition-colors last:border-b-0 ${
               active
-                ? activeClasses
+                ? "bg-[#F0A875] font-medium text-[#1C121B]"
                 : hovered
-                ? "bg-white/80 text-ink"
-                : "bg-transparent text-ink hover:bg-white/70"
+                ? "bg-[#EBDDD0]/18 text-[#EBDDD0]"
+                : "bg-transparent text-[#EBDDD0]/88 hover:bg-[#EBDDD0]/12"
             }`}
           >
             {floor.levelLabel}

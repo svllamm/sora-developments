@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -21,6 +21,14 @@ export function Navbar() {
   const activeChapter = useSceneStore((s) => s.activeChapter);
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
 
   const jumpToChapter = (index: number) => {
     setMenuOpen(false);
@@ -32,26 +40,25 @@ export function Navbar() {
       ? pathname.startsWith("/projects")
       : pathname === href;
 
-  // Transparent twilight header floating over Home; keep cream bar on non-Home pages until Phase 2 rollout
-  const headerClass = isHome
-    ? "fixed inset-x-0 top-0 z-40 bg-gradient-to-b from-[#1C121B]/72 via-[#1C121B]/28 to-transparent text-[#EBDDD0]"
-    : "fixed inset-x-0 top-0 z-40 border-b border-hairline bg-[#EBDDD0]/92 text-[#32212F] backdrop-blur-md";
-
   return (
-    <header className={headerClass}>
+    <header
+      className={`fixed inset-x-0 top-0 z-40 text-[#EBDDD0] transition-colors duration-200 ${
+        scrolled
+          ? "border-b border-[#EBDDD0]/12 bg-[#1C121B]/90 backdrop-blur-md"
+          : "bg-gradient-to-b from-[#1C121B]/82 via-[#1C121B]/36 to-transparent"
+      }`}
+    >
       <div className="safe-px mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4">
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
-          className={`text-[17px] tracking-[0.28em] uppercase transition-opacity hover:opacity-75 ${
-            isHome ? "font-light text-[#EBDDD0]" : "font-medium text-ink"
-          }`}
+          className="text-[17px] font-light tracking-[0.28em] text-[#EBDDD0] uppercase transition-opacity hover:opacity-75"
           aria-label="SORA — Home"
         >
           SORA
         </Link>
 
-        {/* Primary site navigation (desktop) — uppercase tracked */}
+        {/* Primary site navigation (desktop) — uppercase tracked, min 14px */}
         <nav aria-label="Primary navigation" className="hidden items-center gap-8 md:flex">
           {ROUTE_LINKS.map((link) => {
             const active = isActiveRoute(link.href);
@@ -60,10 +67,8 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative py-1 text-[14px] font-normal tracking-[0.16em] uppercase transition-opacity hover:opacity-100 ${
-                  isHome ? "text-[#EBDDD0]" : "text-ink"
-                }`}
-                style={{ opacity: active ? 1 : isHome ? 0.78 : 0.72 }}
+                className="relative py-1 text-[14px] font-normal tracking-[0.16em] text-[#EBDDD0] uppercase transition-opacity hover:opacity-100"
+                style={{ opacity: active ? 1 : 0.8 }}
               >
                 {link.label}
                 {active && (
@@ -73,9 +78,7 @@ export function Navbar() {
                       duration: reducedMotion ? 0 : 0.25,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className={`pointer-events-none absolute inset-x-0 -bottom-px h-px ${
-                      isHome ? "bg-[#F0A875]" : "bg-ink"
-                    }`}
+                    className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-[#F0A875]"
                   />
                 )}
               </Link>
@@ -84,11 +87,7 @@ export function Navbar() {
 
           <Link
             href="/contact"
-            className={`ml-2 px-5 py-2.5 text-[14px] font-normal tracking-[0.16em] uppercase transition-colors ${
-              isHome
-                ? "border border-[#EBDDD0]/38 text-[#EBDDD0] hover:border-[#F0A875] hover:text-[#F0A875]"
-                : "border border-ink text-ink hover:bg-ink hover:text-[#EBDDD0]"
-            }`}
+            className="ml-2 border border-[#EBDDD0]/42 px-5 py-2.5 text-[14px] font-normal tracking-[0.16em] text-[#EBDDD0] uppercase transition-colors hover:border-[#F0A875] hover:text-[#F0A875]"
           >
             Inquire
           </Link>
@@ -97,7 +96,7 @@ export function Navbar() {
         {/* Mobile compact readout + Menu toggle */}
         <div className="flex items-center gap-3 md:hidden">
           {isHome && (
-            <span className="text-[12px] font-normal tracking-[0.16em] text-[#EBDDD0]/85 uppercase tabular-nums">
+            <span className="text-[14px] font-normal tracking-[0.12em] text-[#EBDDD0]/85 uppercase tabular-nums">
               0{activeChapter} / 04
             </span>
           )}
@@ -106,11 +105,7 @@ export function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-menu"
-            className={`min-h-[40px] cursor-pointer px-3.5 text-[12px] font-normal tracking-[0.18em] uppercase ${
-              isHome
-                ? "border border-[#EBDDD0]/40 bg-[#1C121B]/55 text-[#EBDDD0] backdrop-blur-sm"
-                : "border border-ink bg-[#F5EBE1] text-ink"
-            }`}
+            className="min-h-[40px] cursor-pointer border border-[#EBDDD0]/42 bg-[#1C121B]/65 px-3.5 text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0] uppercase backdrop-blur-sm"
           >
             {menuOpen ? "Close" : "Menu"}
           </button>
@@ -127,28 +122,18 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: reducedMotion ? 0 : -8 }}
             transition={{ duration: reducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className={`safe-px py-4 backdrop-blur-md md:hidden ${
-              isHome
-                ? "border-y border-[#EBDDD0]/16 bg-[#1C121B]/94 text-[#EBDDD0]"
-                : "border-t border-ink bg-paper text-ink"
-            }`}
+            className="safe-px border-y border-[#EBDDD0]/16 bg-[#1C121B]/95 py-4 text-[#EBDDD0] backdrop-blur-md md:hidden"
           >
-            <ul
-              className={`flex flex-col divide-y ${
-                isHome ? "divide-[#EBDDD0]/12" : "divide-hairline"
-              }`}
-            >
+            <ul className="flex flex-col divide-y divide-[#EBDDD0]/14">
               <li>
                 <Link
                   href="/"
                   onClick={() => setMenuOpen(false)}
                   aria-current={isHome ? "page" : undefined}
-                  className="flex min-h-[44px] items-center justify-between text-[13px] tracking-[0.18em] uppercase"
+                  className="flex min-h-[44px] items-center justify-between text-[14px] tracking-[0.16em] uppercase"
                 >
                   <span>Home</span>
-                  {isHome && (
-                    <span className={isHome ? "text-[#F0A875]" : "text-ink"}>Active</span>
-                  )}
+                  {isHome && <span className="text-[#F0A875]">Active</span>}
                 </Link>
               </li>
               {ROUTE_LINKS.map((link) => {
@@ -159,10 +144,10 @@ export function Navbar() {
                       href={link.href}
                       onClick={() => setMenuOpen(false)}
                       aria-current={active ? "page" : undefined}
-                      className="flex min-h-[44px] items-center justify-between text-[13px] tracking-[0.18em] uppercase"
+                      className="flex min-h-[44px] items-center justify-between text-[14px] tracking-[0.16em] uppercase"
                     >
                       <span>{link.label}</span>
-                      {active && <span>Active</span>}
+                      {active && <span className="text-[#F0A875]">Active</span>}
                     </Link>
                   </li>
                 );
@@ -176,10 +161,10 @@ export function Navbar() {
                     key={label}
                     type="button"
                     onClick={() => jumpToChapter(idx)}
-                    className={`cursor-pointer px-3 py-1.5 text-[12px] tracking-[0.14em] uppercase ${
+                    className={`cursor-pointer px-3 py-1.5 text-[14px] tracking-[0.12em] uppercase ${
                       activeChapter === idx
                         ? "border border-[#F0A875] text-[#F0A875]"
-                        : "border border-[#EBDDD0]/22 text-[#EBDDD0]/75"
+                        : "border border-[#EBDDD0]/25 text-[#EBDDD0]/78"
                     }`}
                   >
                     0{idx} {label}

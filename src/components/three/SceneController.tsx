@@ -18,6 +18,9 @@ interface CameraKeyframe {
   target: THREE.Vector3;
 }
 
+const _mobileHeroPos = new THREE.Vector3(-4.4, 3.8, 28.0);
+const _mobileHeroTgt = new THREE.Vector3(0.0, -1.95, 0.0);
+
 const HOME_KEYFRAMES: CameraKeyframe[] = [
   // 00 Hero: golden sweet-spot — tower fills ~68-70% height on RIGHT clear of navbar,
   // WITH glowing boulevard, seawall bollards & shimmering reflective bay water prominently in foreground
@@ -175,7 +178,7 @@ export function SceneController() {
     }
 
     if (isAbout) {
-      // Quiet low-elevated angle showcasing ALL exploded slabs + dusk sky clear of the left card
+      // Quiet low-elevated angle showcasing ALL exploded slabs + dusk sky clear of the left copy
       const rightOffset = isPortrait ? 0 : -2.65;
       const basePos = new THREE.Vector3(isPortrait ? 14.5 : 13.6, isPortrait ? 5.8 : 5.0, isPortrait ? 16.5 : 16.8);
       const baseTgt = new THREE.Vector3(0, isPortrait ? 4.0 : 4.2, 0);
@@ -397,18 +400,24 @@ export function SceneController() {
 
     sampleKeyframes(HOME_KEYFRAMES, p, desiredPos.current, desiredTarget.current);
 
-    const aspect = state.size.width / Math.max(1, state.size.height);
+    const w = state.size.width;
+    const h = Math.max(1, state.size.height);
+    const aspect = w / h;
     if (aspect < 0.85) {
       const mobileScale = THREE.MathUtils.clamp(1.08 + (0.85 - aspect) * 1.15, 1.08, 1.62);
-      const isHeroMobile = p < 0.145;
-      const bottomOffset = isHeroMobile
-        ? 1.55
-        : THREE.MathUtils.smoothstep(p, 0.62, 1.0) * 1.35;
-      desiredTarget.current.y -= bottomOffset;
-      desiredPos.current
-        .sub(desiredTarget.current)
-        .multiplyScalar(isHeroMobile ? Math.min(mobileScale, 1.48) : mobileScale)
-        .add(desiredTarget.current);
+      if (p < 0.145) {
+        // Dedicated portrait Hero framing: lit Sora One centered squarely above bottom hero copy
+        const tMobile = THREE.MathUtils.smoothstep(p, 0.0, 0.145);
+        desiredPos.current.lerpVectors(_mobileHeroPos, desiredPos.current, tMobile);
+        desiredTarget.current.lerpVectors(_mobileHeroTgt, desiredTarget.current, tMobile);
+      } else {
+        const bottomOffset = THREE.MathUtils.smoothstep(p, 0.62, 1.0) * 1.35;
+        desiredTarget.current.y -= bottomOffset;
+        desiredPos.current
+          .sub(desiredTarget.current)
+          .multiplyScalar(mobileScale)
+          .add(desiredTarget.current);
+      }
     } else {
       // On Desktop: shift framing target left on 00 Hero, 02 Extrude & 04 Horizon (tower RIGHT),
       // and shift RIGHT on 03 Context (tower LEFT) so borderless copy NEVER overlaps the tower
@@ -475,14 +484,12 @@ export function SceneController() {
     }
   });
 
-  const isHomeRoute = routeMode === "home";
-  const skyPalette = isHomeRoute
+  const isHomeRoute = true; // Unified twilight dusk system across all pages
+  const skyPalette = isAbout
     ? SKY_PRESETS.duskHero
-    : isAbout
-    ? SKY_PRESETS.about
     : isCantilever
     ? SKY_PRESETS.cantilever
-    : SKY_PRESETS.tower;
+    : SKY_PRESETS.duskHero;
 
   return (
     <>
