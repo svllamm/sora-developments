@@ -22,12 +22,17 @@ const _mobileHeroPos = new THREE.Vector3(-4.4, 3.8, 28.0);
 const _mobileHeroTgt = new THREE.Vector3(0.0, -1.95, 0.0);
 
 const HOME_KEYFRAMES: CameraKeyframe[] = [
-  // 00 Hero: golden sweet-spot — tower fills ~68-70% height on RIGHT clear of navbar,
-  // WITH glowing boulevard, seawall bollards & shimmering reflective bay water prominently in foreground
+  // 00 Hero: golden sweet-spot — tower clear of navbar + shimmering bay water foreground
   {
     progress: 0.0,
     position: new THREE.Vector3(-9.4, 3.15, 16.4),
     target: new THREE.Vector3(0.05, 1.95, 0.6),
+  },
+  // 0.12 Transition pullback: widens gently as top floors retract so crown NEVER clips under header
+  {
+    progress: 0.12,
+    position: new THREE.Vector3(-6.2, 8.8, 19.2),
+    target: new THREE.Vector3(0.0, 1.75, 0.2),
   },
   // 01 Plan: overhead drafting table showing luminous apricot lines on dark #1C121B ground
   {
@@ -419,9 +424,8 @@ export function SceneController() {
           .add(desiredTarget.current);
       }
     } else {
-      // On Desktop: shift framing target left on 00 Hero, 02 Extrude & 04 Horizon (tower RIGHT),
-      // and shift RIGHT on 03 Context (tower LEFT) so borderless copy NEVER overlaps the tower
-      const ch0Shift = (1 - THREE.MathUtils.smoothstep(p, 0.05, 0.18)) * 3.1;
+      // On Desktop: smoothly hold hero right-shift down as camera rises toward Plan so crown never clips
+      const ch0Shift = (1 - THREE.MathUtils.smoothstep(p, 0.04, 0.16)) * 3.1;
       const ch2Shift =
         THREE.MathUtils.smoothstep(p, 0.38, 0.48) *
         (1 - THREE.MathUtils.smoothstep(p, 0.56, 0.68)) *

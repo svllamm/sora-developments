@@ -228,15 +228,29 @@ export function DuskWaterfrontLayers() {
     }
     if (!isHome) {
       rootRef.current.visible = true;
+      rootRef.current.position.y = 0;
+      if (skylineRef.current) skylineRef.current.scale.set(1, 1, 1);
+      if (cityLightsRef.current) cityLightsRef.current.scale.set(1, 1, 1);
       if (waterWrapRef.current) waterWrapRef.current.visible = true;
       return;
     }
     const p = scrollState.smoothProgress;
-    const heroOn = p < 0.145;
-    const horizonOn = p > 0.6;
-    const visible = heroOn || horizonOn;
+    // Smoothly sink waterfront & skyline into ground during 0.05..0.19 (no hard pop!)
+    const retractOut = 1 - THREE.MathUtils.smoothstep(p, 0.05, 0.19);
+    const returnIn = THREE.MathUtils.smoothstep(p, 0.56, 0.76);
+    const amount = Math.max(retractOut, returnIn);
+    const visible = amount > 0.015;
     rootRef.current.visible = visible;
-    if (waterWrapRef.current) waterWrapRef.current.visible = visible;
+    rootRef.current.position.y = -(1 - amount) * 0.45;
+    if (skylineRef.current) {
+      skylineRef.current.scale.set(1, Math.max(0.001, amount), 1);
+    }
+    if (cityLightsRef.current) {
+      cityLightsRef.current.scale.set(1, Math.max(0.001, amount), 1);
+    }
+    if (waterWrapRef.current) {
+      waterWrapRef.current.visible = visible && amount > 0.08;
+    }
   });
 
   if (!isTowerContext) return null;

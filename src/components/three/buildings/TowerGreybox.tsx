@@ -323,11 +323,11 @@ export function TowerGreybox() {
       ? 0.55
       : isDetail || isProjects
       ? 0.35
-      : p < 0.14
+      : p < 0.08
       ? 0
-      : p < 0.25
-      ? smoothstep(0.14, 0.21, p)
-      : 1 - smoothstep(0.32, 0.62, p) * 0.68;
+      : p < 0.21
+      ? smoothstep(0.08, 0.2, p)
+      : 1 - smoothstep(0.32, 0.56, p) * 0.68;
     if (floorPlanMatRef.current) {
       floorPlanMatRef.current.opacity = (isHome ? 0.42 : isContact ? 0.38 : 0.24) * planFade;
     }
@@ -388,13 +388,20 @@ export function TowerGreybox() {
       }
 
       if (!isDetail && !isProjects) {
-        // 00 Hero (p < 0.145): full lit tower standing tall over the dusk waterfront
-        // 01 Plan (p ~ 0.25): retracted cleanly so glowing apricot blueprint shines pure
-        // 02-04 (p > 0.30): flush-stacked extrusion rising into full Horizon tower
+        // Continuous scroll-linked choreography (zero pop/jump!):
+        // - 0.00..0.05: full lit Hero tower
+        // - 0.05..0.21: smooth top-down telescoping retraction into the glowing apricot plan
+        // - 0.21..0.29: pure glowing floorplan
+        // - 0.29..0.62: smooth bottom-up flush-stacked extrusion into Extrude / Context / Horizon
         const t = i / Math.max(1, count - 1);
         let localP: number;
-        if (p < 0.145) {
+        if (p <= 0.05) {
           localP = 1;
+        } else if (p < 0.21) {
+          const rev = 1 - t;
+          const rStart = 0.05 + rev * 0.085;
+          const rEnd = rStart + 0.075;
+          localP = 1 - smoothstep(rStart, rEnd, p);
         } else if (p < 0.29) {
           localP = 0;
         } else {
@@ -569,11 +576,11 @@ export function TowerGreybox() {
       const localP =
         isDetail || isProjects
           ? 1
-          : p < 0.145
-          ? 1
+          : p < 0.21
+          ? 1 - smoothstep(0.05 + i * 0.012, 0.16 + i * 0.012, p)
           : p < 0.54
           ? 0
-          : smoothstep(0.6 + i * 0.03, 0.78 + i * 0.03, p);
+          : smoothstep(0.58 + i * 0.03, 0.76 + i * 0.03, p);
       if (localP <= 0.003) {
         grp.visible = false;
         continue;

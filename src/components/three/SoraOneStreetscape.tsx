@@ -351,21 +351,23 @@ export function SoraOneStreetscape() {
     }
     if (isDetail || isProjects) {
       rootRef.current.visible = true;
+      rootRef.current.position.y = 0;
       if (poolWrapRef.current) poolWrapRef.current.visible = true;
       if (poleRef.current) poleRef.current.scale.set(1, 1, 1);
       return;
     }
     const p = scrollState.smoothProgress;
-    const isHero = p < 0.145;
-    const reveal = isHero ? 1 : smoothstep(0.58, 0.78, p);
-    rootRef.current.visible = reveal > 0.02;
+    // Continuous scroll-linked retract (0.05..0.19) & reveal (0.56..0.76) — zero sudden pop
+    const heroOut = 1 - smoothstep(0.05, 0.19, p);
+    const horizonIn = smoothstep(0.56, 0.76, p);
+    const reveal = Math.max(heroOut, horizonIn);
+    rootRef.current.visible = reveal > 0.015;
+    rootRef.current.position.y = -(1 - reveal) * 0.25;
     if (poolWrapRef.current) {
-      poolWrapRef.current.visible = isHero || reveal > 0.85;
+      poolWrapRef.current.visible = reveal > 0.4;
     }
-    if (rootRef.current.visible && poleRef.current && reveal < 0.99) {
-      poleRef.current.scale.set(1, reveal, 1);
-    } else if (poleRef.current) {
-      poleRef.current.scale.set(1, 1, 1);
+    if (rootRef.current.visible && poleRef.current) {
+      poleRef.current.scale.set(1, Math.max(0.001, reveal), 1);
     }
     void _zero;
   });

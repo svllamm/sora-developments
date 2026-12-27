@@ -60,13 +60,11 @@ export function Plinth({
     if (!gridMatRef.current) return;
     if (routeMode === "home") {
       const p = scrollState.smoothProgress;
-      if (p < 0.145 || p > 0.58) {
-        gridMatRef.current.opacity = 0;
-      } else if (p < 0.38) {
-        gridMatRef.current.opacity = 0.16;
-      } else {
-        gridMatRef.current.opacity = 0.08;
-      }
+      // Smooth continuous fade into glowing apricot grid for 01 Plan, fade out smoothly into Context/Horizon
+      const fadeIn = THREE.MathUtils.smoothstep(p, 0.09, 0.21);
+      const fadeOut = 1 - THREE.MathUtils.smoothstep(p, 0.42, 0.62);
+      const planPeak = 1 - THREE.MathUtils.smoothstep(p, 0.3, 0.42) * 0.48;
+      gridMatRef.current.opacity = 0.17 * fadeIn * fadeOut * planPeak;
     } else if (routeMode === "contact") {
       gridMatRef.current.opacity = 0.15;
     } else if (routeMode === "about") {
