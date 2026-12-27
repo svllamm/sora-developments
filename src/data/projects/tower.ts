@@ -245,7 +245,7 @@ export const towerProject: Project = {
     ambientIntensity: 0.42,
     plinthColor: "#EAEAE6",
     massColor: "#E2E2DE",
-    coreColor: "#262626",
+    coreColor: "#52524E",
     edgeColor: "#141414",
   },
   floors: buildTowerFloors(),

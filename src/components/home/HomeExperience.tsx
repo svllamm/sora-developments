@@ -197,12 +197,12 @@ export function HomeExperience() {
               urban light.
             </h2>
             <p className="mt-4 text-[14px] leading-relaxed text-ink-strong md:mt-5 md:text-[15px]">
-              Surrounding courtyard blocks and low-rise neighbours establish clear human
-              proportion. Shifting daylight sweeps across the greybox massing to test shadow
-              depth before facade materials are authored.
+              Surrounding low-rise blocks and landscaped courts frame clear human
+              proportion. Shifting daylight moves across every elevation, bringing natural
+              brightness deep into living spaces from morning to dusk.
             </p>
             <div className="mt-5 border-t border-hairline pt-3.5 text-[14px] font-medium text-ink tabular-nums">
-              Phase 1A Greybox · Pure Monochrome Study
+              New Cairo · Est. Completion 2027
             </div>
           </div>
         </div>
@@ -225,20 +225,20 @@ export function HomeExperience() {
               in quiet balance.
             </h2>
             <p className="mt-3.5 max-w-lg text-[14px] leading-relaxed text-ink-strong md:mt-4 md:text-[15px]">
-              Next milestone (Phase 1B): rotate the full tower, slice any level from L1 to
-              L14, and inspect unit dimensions, status patterns, and floorplan diagrams.
+              Step inside Sora One to rotate the building, explore individual floor plates
+              from L1 to L14, and review residence layouts and live availability.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7 md:gap-4">
               <button
                 type="button"
                 onClick={scrollToTop}
-                className="cursor-pointer border border-ink bg-ink px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-white hover:text-ink md:px-6 md:py-3"
+                className="cursor-pointer border border-ink bg-white px-5 py-2.5 text-[14px] font-medium text-ink transition-colors hover:bg-ink hover:text-white md:px-6 md:py-3"
               >
                 Replay from plan
               </button>
-              <span className="border border-ink bg-white px-4 py-2.5 text-[14px] font-medium text-ink md:py-3">
-                Tower Explorer — Phase 1B
+              <span className="border border-ink bg-ink px-5 py-2.5 text-[14px] font-medium text-white md:px-6 md:py-3">
+                Private Residences · Now Pre-Launching
               </span>
             </div>
           </div>

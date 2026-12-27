@@ -56,13 +56,13 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Mobile compact readout + next-phase indicator */}
+        {/* Mobile compact readout + real project CTA */}
         <div className="flex items-center gap-4 text-[14px] font-medium text-ink tabular-nums">
           <span className="md:hidden">
             0{activeChapter + 1} / 04 · {CHAPTER_LABELS[activeChapter]}
           </span>
-          <span className="hidden border border-ink px-2.5 py-1 text-[14px] text-ink sm:inline-block">
-            Tower Study · 1A
+          <span className="hidden border border-ink px-3 py-1 text-[14px] text-ink sm:inline-block">
+            Sora One
           </span>
         </div>
       </div>

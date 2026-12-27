@@ -57,7 +57,7 @@ export function TowerGreybox() {
   const { lighting, floors, contextMasses } = towerProject;
 
   // Pre-compute cumulative floor elevations and shared unit geometries
-  const { floorSpecs, totalHeight, unitBoxGeo, unitEdgeGeo, planGeo, planAccentGeo } =
+  const { floorSpecs, unitBoxGeo, unitEdgeGeo, planGeo, planAccentGeo } =
     useMemo(() => {
       let cursorY = 0;
       const specs = [];
@@ -167,17 +167,8 @@ export function TowerGreybox() {
       floorPlanAccentMatRef.current.opacity = 0.88 * planFade;
     }
 
-    // 2. Central structural core rises early as Chapter 02 approaches
-    if (coreMeshRef.current) {
-      const coreP = smoothstep(0.08, 0.42, p);
-      const coreH = Math.max(0.001, (totalHeight - 0.12) * coreP);
-      coreMeshRef.current.visible = coreP > 0.004;
-      coreMeshRef.current.scale.set(0.72, coreH, 0.64);
-      coreMeshRef.current.position.set(0.05, coreH / 2, -0.02);
-    }
-
-    // 3. Staggered floor-by-floor extrusion starts early (0.09 → 0.51)
-    // so floors are visibly rising right as Chapter 02 ("02 / Extrusion") appears
+    // 2. Central structural core rises in sync with the highest extruded floor
+    let maxExtrudedTop = 0;
     const count = floorSpecs.length;
     for (let i = 0; i < count; i++) {
       const runtime = floorRefs.current[i];
@@ -195,14 +186,23 @@ export function TowerGreybox() {
 
       runtime.group.visible = true;
       const slabHeight = spec.height * 0.88 * localP;
-      // Floors emerge subtly upward from slightly below their final datum
       const liftOffset = (1 - localP) * -0.18;
-      runtime.group.position.set(
-        spec.offsetX,
-        spec.baseY + slabHeight / 2 + liftOffset,
-        spec.offsetZ
-      );
+      const centerY = spec.baseY + slabHeight / 2 + liftOffset;
+      runtime.group.position.set(spec.offsetX, centerY, spec.offsetZ);
       runtime.group.scale.set(spec.width, Math.max(0.002, slabHeight), spec.depth);
+
+      const floorTop = centerY + slabHeight / 2;
+      if (floorTop > maxExtrudedTop) {
+        maxExtrudedTop = floorTop;
+      }
+    }
+
+    if (coreMeshRef.current) {
+      // Keep the core tucked neatly beneath the crown of the currently extruded slabs
+      const coreH = Math.max(0, maxExtrudedTop - 0.08);
+      coreMeshRef.current.visible = coreH > 0.02;
+      coreMeshRef.current.scale.set(0.72, Math.max(0.002, coreH), 0.64);
+      coreMeshRef.current.position.set(0.05, coreH / 2, -0.02);
     }
 
     // 4. Context massing blocks emerge quietly in Chapter 3 (0.55 → 0.84)
@@ -243,9 +243,9 @@ export function TowerGreybox() {
         />
       </lineSegments>
 
-      {/* Dark monochrome structural core */}
+      {/* Structural core (dark architectural grey, synced to floor height) */}
       <mesh ref={coreMeshRef} geometry={unitBoxGeo} castShadow receiveShadow visible={false}>
-        <meshStandardMaterial color={lighting.coreColor} roughness={0.82} metalness={0.05} />
+        <meshStandardMaterial color={lighting.coreColor} roughness={0.86} metalness={0} />
       </mesh>
 
       {/* Extrudable floor slabs + crisp edge lines */}
