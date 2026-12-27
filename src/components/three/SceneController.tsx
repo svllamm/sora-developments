@@ -124,11 +124,13 @@ export function SceneController() {
     const isPortrait = aspect < 0.85;
 
     if (isProjects) {
-      // Right-shifted showcase on desktop beside project switcher; lifted above bottom list on mobile
-      const dist = isPortrait ? 1.48 : 1.04;
+      // Right-shifted showcase on desktop beside project switcher;
+      // pulled back & lifted on portrait mobile so the ENTIRE 14-story tower sits above the compact card
+      const dist = isPortrait ? 1.82 : 1.04;
       const rightOffset = isPortrait ? 0 : -2.35;
-      const basePos = new THREE.Vector3(8.8 * dist, 5.2 * dist, 11.2 * dist);
-      const baseTgt = new THREE.Vector3(0, isPortrait ? 1.45 : 2.85, 0);
+      const targetY = isPortrait ? 0.55 : 2.85;
+      const basePos = new THREE.Vector3(8.8 * dist, (isPortrait ? 4.35 : 5.2) * dist, 11.2 * dist);
+      const baseTgt = new THREE.Vector3(0, targetY, 0);
       const fwdX = baseTgt.x - basePos.x;
       const fwdZ = baseTgt.z - basePos.z;
       const len = Math.hypot(fwdX, fwdZ) || 1;
