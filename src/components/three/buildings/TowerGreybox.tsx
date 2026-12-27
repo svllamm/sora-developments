@@ -7,6 +7,10 @@ import { towerProject } from "@/data/projects/tower";
 import { scrollState } from "@/lib/scrollRef";
 import { useSceneStore } from "@/store/useSceneStore";
 import type { Floor, UnitStatus } from "@/data/types";
+import {
+  TowerFacadeDetails,
+  type FacadeFloorState,
+} from "./TowerFacadeDetails";
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -133,6 +137,7 @@ export function TowerGreybox() {
   const coreMeshRef = useRef<THREE.Mesh | null>(null);
   const contextRefs = useRef<Array<THREE.Group | null>>([]);
   const floorRefs = useRef<FloorRuntime[]>([]);
+  const floorStatesRef = useRef<FacadeFloorState[]>([]);
   const pointerDownRef = useRef<PointerDownMeta | null>(null);
 
   const { lighting, floors, contextMasses } = towerProject;
@@ -285,31 +290,51 @@ export function TowerGreybox() {
 
         if (localP <= 0.003) {
           runtime.group.visible = false;
+          floorStatesRef.current[i] = {
+            visible: false,
+            centerY: spec.baseY,
+            slabHeight: 0,
+            scaleYRatio: 0,
+            isSelected: false,
+          };
           continue;
         }
 
+        // Architectural slab overhang sits cleanly at the bottom edge of each floor
+        // while the recessed glazing + mullions fill the story height
         runtime.group.visible = true;
-        const slabHeight = spec.height * 0.88 * localP;
+        const fullStoryH = spec.height * localP;
+        const slabBandH = Math.min(fullStoryH, spec.height * 0.16);
         const liftOffset = (1 - localP) * -0.18;
-        const centerY = spec.baseY + slabHeight / 2 + liftOffset;
-        runtime.group.position.set(spec.offsetX, centerY, spec.offsetZ);
-        runtime.group.scale.set(spec.width, Math.max(0.002, slabHeight), spec.depth);
+        const storyCenterY = spec.baseY + fullStoryH / 2 + liftOffset;
+        const slabCenterY = spec.baseY + fullStoryH - slabBandH / 2 + liftOffset;
+
+        runtime.group.position.set(spec.offsetX, slabCenterY, spec.offsetZ);
+        runtime.group.scale.set(spec.width, Math.max(0.002, slabBandH), spec.depth);
         runtime.lift = 0;
         runtime.opacity = 1;
+
+        floorStatesRef.current[i] = {
+          visible: true,
+          centerY: storyCenterY,
+          slabHeight: fullStoryH,
+          scaleYRatio: localP,
+          isSelected: false,
+        };
 
         if (runtime.meshMat) {
           runtime.meshMat.transparent = false;
           runtime.meshMat.opacity = 1;
           runtime.meshMat.depthWrite = true;
           runtime.meshMat.color.set(
-            spec.isPodium ? "#DADAD4" : spec.isCrown ? "#F1F1EE" : lighting.massColor
+            spec.isPodium ? "#E0E0DA" : spec.isCrown ? "#F3F3F0" : "#ECECE7"
           );
         }
         if (runtime.edgeMat) {
-          runtime.edgeMat.opacity = 0.5;
+          runtime.edgeMat.opacity = 0.42;
         }
 
-        const floorTop = centerY + slabHeight / 2;
+        const floorTop = storyCenterY + fullStoryH / 2;
         if (floorTop > maxVisibleTop) maxVisibleTop = floorTop;
         continue;
       }
@@ -321,7 +346,7 @@ export function TowerGreybox() {
       const isBelow = selectedFloorIndex !== null && i < selectedFloorIndex;
 
       const targetLift = isAbove ? 2.4 + (i - selectedFloorIndex) * 0.14 : 0;
-      const targetOpacity = isAbove ? 0 : isBelow ? 0.72 : 1;
+      const targetOpacity = isAbove ? 0 : isBelow ? 0.92 : 1;
 
       if (reducedMotion) {
         runtime.lift = targetLift;
@@ -341,14 +366,34 @@ export function TowerGreybox() {
       // Hide floors above selected floor once nearly faded so nothing clutters the frame
       if (isAbove && runtime.opacity < 0.025) {
         runtime.group.visible = false;
+        floorStatesRef.current[i] = {
+          visible: false,
+          centerY: spec.baseY,
+          slabHeight: 0,
+          scaleYRatio: 0,
+          isSelected: false,
+        };
         continue;
       }
       runtime.group.visible = true;
 
-      const slabHeight = isSelected ? spec.height * 0.62 : spec.height * 0.88;
-      const centerY = spec.baseY + slabHeight / 2 + runtime.lift;
+      // Full-height slab when selected (clean white cutaway platform); crisp spandrel band otherwise
+      const slabHeight = isSelected ? spec.height * 0.62 : spec.height * 0.17;
+      const storyCenterY = spec.baseY + spec.height / 2 + runtime.lift;
+      const centerY = isSelected
+        ? spec.baseY + slabHeight / 2 + runtime.lift
+        : spec.baseY + spec.height - slabHeight / 2 + runtime.lift;
+
       runtime.group.position.set(spec.offsetX, centerY, spec.offsetZ);
       runtime.group.scale.set(spec.width, slabHeight, spec.depth);
+
+      floorStatesRef.current[i] = {
+        visible: !isAbove,
+        centerY: storyCenterY,
+        slabHeight: spec.height,
+        scaleYRatio: 1,
+        isSelected,
+      };
 
       if (runtime.meshMat) {
         const shouldTransparent = runtime.opacity < 0.99;
@@ -358,10 +403,10 @@ export function TowerGreybox() {
         if (isSelected) {
           runtime.meshMat.color.set("#EFEFEA");
         } else if (isHovered && !isAbove) {
-          runtime.meshMat.color.set("#CECEC8");
+          runtime.meshMat.color.set("#CFCFC9");
         } else {
           runtime.meshMat.color.set(
-            spec.isPodium ? "#DADAD4" : spec.isCrown ? "#F1F1EE" : lighting.massColor
+            spec.isPodium ? "#E0E0DA" : spec.isCrown ? "#F3F3F0" : "#ECECE7"
           );
         }
       }
@@ -373,11 +418,11 @@ export function TowerGreybox() {
           ? runtime.opacity * 0.25
           : isHovered
           ? 0.85
-          : 0.48;
+          : 0.36;
       }
 
       if (!isAbove) {
-        const floorTop = centerY + slabHeight / 2;
+        const floorTop = isSelected ? centerY + slabHeight / 2 : spec.baseY + spec.height;
         if (floorTop > maxVisibleTop) maxVisibleTop = floorTop;
       }
     }
@@ -498,15 +543,34 @@ export function TowerGreybox() {
                 }}
                 color={
                   spec.isPodium
-                    ? "#DADAD4"
+                    ? "#E0E0DA"
                     : spec.isCrown
-                    ? "#F1F1EE"
-                    : lighting.massColor
+                    ? "#F3F3F0"
+                    : "#ECECE7"
                 }
-                roughness={spec.isCrown ? 0.65 : 0.88}
+                roughness={spec.isCrown ? 0.65 : 0.86}
                 metalness={0}
               />
             </mesh>
+            {/* Full-story invisible raycast target so clicking on recessed glazing selects the floor cleanly */}
+            {isDetail && !isAbove && selectedFloorIndex !== idx && (
+              <mesh
+                geometry={unitBoxGeo}
+                position={[0, -2.15, 0]}
+                scale={[1.01, 4.8, 1.01]}
+                onPointerDown={handleFloorPointerDown}
+                onPointerUp={handleFloorPointerUp(idx, false)}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  setHoveredFloor(idx);
+                }}
+                onPointerOut={() => {
+                  if (hoveredFloorIndex === idx) setHoveredFloor(null);
+                }}
+              >
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+              </mesh>
+            )}
             <lineSegments geometry={unitEdgeGeo}>
               <lineBasicMaterial
                 ref={(mat) => {
@@ -520,6 +584,12 @@ export function TowerGreybox() {
           </group>
         );
       })}
+
+      {/* Instanced facade glazing, mullions, limestone fins, balconies, podium colonnade & crown pergola */}
+      <TowerFacadeDetails
+        floorSpecs={floorSpecs}
+        floorStatesRef={floorStatesRef}
+      />
 
       {/* Interactive 3D unit massing blocks sitting atop the selected floor slice */}
       {activeFloorSpec && (

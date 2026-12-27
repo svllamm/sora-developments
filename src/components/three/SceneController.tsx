@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { towerProject } from "@/data/projects/tower";
@@ -309,13 +309,57 @@ export function SceneController() {
       <color attach="background" args={[lighting.background]} />
       <fog attach="fog" args={[lighting.fog, lighting.fogNear, lighting.fogFar]} />
 
-      <ambientLight intensity={lighting.ambientIntensity} color="#FFFFFF" />
-      <hemisphereLight args={["#FFFFFF", "#CFCFC9", 0.55]} />
+      {/* Baked single-frame bright monochrome studio dome so glazing reads as reflective daylight glass */}
+      <Environment resolution={128} frames={1} environmentIntensity={0.95}>
+        <Lightformer
+          form="rect"
+          intensity={3.0}
+          color="#FFFFFF"
+          position={[0, 12, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[32, 32, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2.6}
+          color="#F7F7F5"
+          position={[14, 5, 14]}
+          rotation={[0, -Math.PI * 0.75, 0]}
+          scale={[24, 16, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2.0}
+          color="#E8E8E4"
+          position={[-14, 5, 14]}
+          rotation={[0, Math.PI * 0.75, 0]}
+          scale={[24, 16, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.8}
+          color="#DDDDD9"
+          position={[0, 5, -16]}
+          rotation={[0, 0, 0]}
+          scale={[30, 16, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.9}
+          color="#B5B5B0"
+          position={[0, -8, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[32, 32, 1]}
+        />
+      </Environment>
+
+      <ambientLight intensity={0.34} color="#FFFFFF" />
+      <hemisphereLight args={["#FFFFFF", "#C9C9C3", 0.62]} />
 
       <directionalLight
         ref={keyLightRef}
         position={lighting.keyPosition}
-        intensity={lighting.keyIntensity}
+        intensity={2.45}
         color="#FFFFFF"
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
@@ -326,14 +370,15 @@ export function SceneController() {
         shadow-camera-near={1}
         shadow-camera-far={34}
         shadow-bias={-0.0005}
-        shadow-normalBias={0.04}
+        shadow-normalBias={0.035}
         shadow-radius={2}
       />
 
+      {/* Crisp cool-monochrome rim/fill carving sunlit vs shaded facades */}
       <directionalLight
         position={lighting.fillPosition}
-        intensity={lighting.fillIntensity}
-        color="#F0F0EC"
+        intensity={0.85}
+        color="#ECECE8"
       />
 
       {isDetail && (
