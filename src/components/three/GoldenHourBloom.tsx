@@ -25,9 +25,9 @@ export function GoldenHourBloom() {
     const renderPass = new RenderPass(scene, camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
-      0.24, // subtle strength
-      0.42, // controlled radius
-      1.08  // high threshold — only emissive lights/windows (> 1.0 HDR) bloom
+      0.11, // restrained optical glow so facade mullions & limestone stay razor sharp
+      0.28, // tight halo radius
+      1.28  // high threshold — touches only the hottest lantern highlights
     );
     const outputPass = new OutputPass();
 

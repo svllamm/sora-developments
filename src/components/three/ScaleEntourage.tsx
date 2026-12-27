@@ -198,7 +198,11 @@ export function ScaleEntourage({ contextMasses }: ScaleEntourageProps) {
     <group name="scale-entourage">
       {/* Subtle window lines on quiet background context buildings */}
       <lineSegments ref={ctxLinesRef} geometry={ctxWindowGeo} visible={showFull}>
-        <lineBasicMaterial color="#9E9E98" transparent opacity={0.28} />
+        <lineBasicMaterial
+          color={isGolden ? "#B89CA2" : "#9E9E98"}
+          transparent
+          opacity={isGolden ? 0.36 : 0.28}
+        />
       </lineSegments>
 
       {/* Abstract tree trunks */}

@@ -148,18 +148,18 @@ export function SoraOneStreetscape() {
     for (const t of SIDEWALK_TREES) decals.push({ x: t.x, z: t.z, sx: t.r * 2.5, sz: t.r * 2.5 });
     for (const l of LAMP_SPOTS) decals.push({ x: l.x, z: l.z, sx: 0.36, sz: 0.36 });
 
-    // Real planar water reflector (desktop only)
+    // Bright luminous planar water reflector (desktop only) reflecting both sky & glowing tower
     let refl: Reflector | null = null;
     if (enableReflector) {
-      const rGeo = new THREE.PlaneGeometry(2.3, 0.92);
+      const rGeo = new THREE.PlaneGeometry(2.55, 1.04);
       refl = new Reflector(rGeo, {
-        clipBias: 0.004,
+        clipBias: 0.003,
         textureWidth: 512,
         textureHeight: 512,
-        color: 0x6f535f,
+        color: 0xdcc5ba,
       });
       refl.rotation.x = -Math.PI / 2;
-      refl.position.set(-2.5, 0.149, 2.52);
+      refl.position.set(-2.55, 0.148, 2.52);
     }
 
     return {
@@ -427,11 +427,22 @@ export function SoraOneStreetscape() {
         <meshStandardMaterial color="#EBDDD0" roughness={0.9} metalness={0} />
       </instancedMesh>
 
-      {/* Reflective entrance water basin framed in deep plum stone */}
+      {/* Reflective entrance water basin with 4 slim plum coping walls (never a solid black slab!) */}
       <group name="entrance-reflecting-pool">
-        {/* Basin coping rim */}
-        <mesh position={[-2.5, 0.115, 2.52]} castShadow receiveShadow>
-          <boxGeometry args={[2.52, 0.06, 1.12]} />
+        <mesh position={[-2.55, 0.125, 1.98]} castShadow receiveShadow>
+          <boxGeometry args={[2.75, 0.08, 0.08]} />
+          <meshStandardMaterial color="#32212F" roughness={0.72} metalness={0.08} />
+        </mesh>
+        <mesh position={[-2.55, 0.125, 3.06]} castShadow receiveShadow>
+          <boxGeometry args={[2.75, 0.08, 0.08]} />
+          <meshStandardMaterial color="#32212F" roughness={0.72} metalness={0.08} />
+        </mesh>
+        <mesh position={[-3.88, 0.125, 2.52]} castShadow receiveShadow>
+          <boxGeometry args={[0.08, 0.08, 1.16]} />
+          <meshStandardMaterial color="#32212F" roughness={0.72} metalness={0.08} />
+        </mesh>
+        <mesh position={[-1.22, 0.125, 2.52]} castShadow receiveShadow>
+          <boxGeometry args={[0.08, 0.08, 1.16]} />
           <meshStandardMaterial color="#32212F" roughness={0.72} metalness={0.08} />
         </mesh>
         {reflectorObj ? (
@@ -439,14 +450,14 @@ export function SoraOneStreetscape() {
             <primitive object={reflectorObj} />
           </group>
         ) : (
-          // Lightweight glossy water fallback on mobile (zero extra planar reflection pass)
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.5, 0.148, 2.52]}>
-            <planeGeometry args={[2.3, 0.92]} />
+          // Luminous warm sky-tinted glossy water fallback on mobile
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.55, 0.148, 2.52]}>
+            <planeGeometry args={[2.55, 1.04]} />
             <meshStandardMaterial
-              color="#583E4C"
+              color="#C49A8E"
               roughness={0.08}
-              metalness={0.86}
-              envMapIntensity={1.6}
+              metalness={0.72}
+              envMapIntensity={2.0}
             />
           </mesh>
         )}
@@ -468,11 +479,11 @@ export function SoraOneStreetscape() {
         raycast={() => null}
       >
         <meshStandardMaterial
-          color="#F0A875"
+          color="#F5C396"
           emissive="#F0A875"
-          emissiveIntensity={1.8}
+          emissiveIntensity={1.38}
           toneMapped={false}
-          roughness={0.25}
+          roughness={0.28}
         />
       </instancedMesh>
 

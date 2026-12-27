@@ -87,12 +87,12 @@ export function createLimestonePbr(repeatX = 2, repeatY = 1): PbrTextureSet {
   roughCanvas.height = size;
   const rCtx = roughCanvas.getContext("2d")!;
 
-  cCtx.fillStyle = "#EBDDD0";
+  cCtx.fillStyle = "#F3E9DE";
   cCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = "rgb(212,212,212)";
+  rCtx.fillStyle = "rgb(208,208,208)";
   rCtx.fillRect(0, 0, size, size);
 
-  // Subtle horizontal stone ashlar courses
+  // Subtle horizontal stone ashlar courses (bright crisp cream #F3E9DE)
   const rows = 4;
   const rowH = size / rows;
   for (let r = 0; r < rows; r++) {
@@ -100,10 +100,10 @@ export function createLimestonePbr(repeatX = 2, repeatY = 1): PbrTextureSet {
     const colW = size / cols;
     const offset = r % 2 === 0 ? 0 : colW * 0.5;
     for (let c = -1; c <= cols; c++) {
-      const shade = Math.round((rng() - 0.5) * 14);
-      const R = Math.min(255, Math.max(0, 235 + shade));
-      const G = Math.min(255, Math.max(0, 221 + shade));
-      const B = Math.min(255, Math.max(0, 208 + shade));
+      const shade = Math.round((rng() - 0.5) * 10);
+      const R = Math.min(255, Math.max(0, 243 + shade));
+      const G = Math.min(255, Math.max(0, 233 + shade));
+      const B = Math.min(255, Math.max(0, 222 + shade));
       cCtx.fillStyle = `rgb(${R},${G},${B})`;
       cCtx.fillRect(c * colW + offset + 1, r * rowH + 1, colW - 2, rowH - 2);
 

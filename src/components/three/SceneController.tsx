@@ -36,8 +36,8 @@ const HOME_KEYFRAMES: CameraKeyframe[] = [
   },
   {
     progress: 1.0,
-    position: new THREE.Vector3(8.8, 4.4, 12.4),
-    target: new THREE.Vector3(0.2, 2.8, 0.0),
+    position: new THREE.Vector3(9.4, 3.45, 13.6),
+    target: new THREE.Vector3(0.2, 3.15, 0.0),
   },
 ];
 

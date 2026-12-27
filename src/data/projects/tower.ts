@@ -252,11 +252,11 @@ export const towerProject: Project = {
   },
   floors: buildTowerFloors(),
   contextMasses: [
-    { position: [-7.0, 0.55, -3.2], size: [2.8, 1.1, 2.2] },
-    { position: [-6.8, 0.9, -0.4], size: [2.1, 1.8, 2.2] },
-    { position: [6.8, 0.7, -3.4], size: [2.4, 1.4, 2.6] },
-    { position: [7.2, 0.42, -0.5], size: [2.8, 0.84, 1.8] },
-    { position: [0.4, 0.35, -6.2], size: [4.6, 0.7, 1.9] },
-    { position: [-3.4, 0.34, 10.6], size: [3.2, 0.68, 1.8] },
+    { position: [-9.2, 0.72, -5.6], size: [3.2, 1.44, 2.4] },
+    { position: [-9.6, 1.05, -1.6], size: [2.4, 2.1, 2.2] },
+    { position: [8.8, 0.85, -5.8], size: [2.8, 1.7, 2.6] },
+    { position: [9.4, 0.55, -1.4], size: [3.0, 1.1, 2.0] },
+    { position: [0.2, 0.58, -9.2], size: [5.4, 1.16, 2.0] },
+    { position: [-4.4, 0.42, 11.4], size: [3.6, 0.84, 1.9] },
   ],
 };

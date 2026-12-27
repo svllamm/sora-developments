@@ -104,11 +104,11 @@ export function HomeExperience() {
         className="safe-px relative flex min-h-dvh scroll-mt-0 flex-col justify-between pt-24 pb-8 md:pt-28 md:pb-12"
       >
         <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between">
-          <div className="max-w-3xl bg-paper/75 py-2 pr-4 backdrop-blur-[2px] md:bg-transparent md:py-0 md:backdrop-blur-none">
-            <p className="mb-3 text-[14px] font-medium tracking-[0.14em] text-ink uppercase tabular-nums">
+          <div className="max-w-2xl bg-paper/72 py-2 pr-4 backdrop-blur-[2px] md:bg-transparent md:py-0 md:backdrop-blur-none">
+            <p className="mb-2.5 text-[14px] font-medium tracking-[0.14em] text-ink uppercase tabular-nums">
               01 / Plan — {towerProject.name}
             </p>
-            <h1 className="font-display text-[clamp(3.15rem,9vw,7.75rem)] leading-[0.94] text-ink">
+            <h1 className="font-display text-[clamp(2.5rem,5.4vw,4.9rem)] leading-[0.98] text-ink">
               From a single
               <br />
               drawn plane.
@@ -157,7 +157,7 @@ export function HomeExperience() {
             <p className="mb-2.5 text-[14px] font-medium tracking-[0.14em] text-ink uppercase tabular-nums">
               02 / Extrusion
             </p>
-            <h2 className="font-display text-[clamp(2.35rem,5.2vw,4.5rem)] leading-[0.98] text-ink">
+            <h2 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] leading-[1.02] text-ink">
               Form rises
               <br />
               level by level.
@@ -192,7 +192,7 @@ export function HomeExperience() {
             <p className="mb-2.5 text-[14px] font-medium tracking-[0.14em] text-ink uppercase tabular-nums">
               03 / Context
             </p>
-            <h2 className="font-display text-[clamp(2.35rem,5.2vw,4.5rem)] leading-[0.98] text-ink">
+            <h2 className="font-display text-[clamp(2rem,3.6vw,3.15rem)] leading-[1.02] text-ink">
               Anchored in
               <br />
               urban light.
@@ -220,7 +220,7 @@ export function HomeExperience() {
             <p className="mb-2 text-[14px] font-medium tracking-[0.14em] text-ink uppercase tabular-nums">
               04 / Horizon — {towerProject.code}
             </p>
-            <h2 className="font-display text-[clamp(2.45rem,5.8vw,4.9rem)] leading-[0.96] text-ink">
+            <h2 className="font-display text-[clamp(2.15rem,4vw,3.4rem)] leading-[1.0] text-ink">
               Architecture held
               <br />
               in quiet balance.

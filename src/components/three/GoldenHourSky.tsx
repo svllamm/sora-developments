@@ -28,8 +28,8 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     vec3 sky;
     if (h >= 0.0) {
-      float tLow = smoothstep(0.0, 0.25, h);
-      float tHigh = smoothstep(0.18, 0.78, h);
+      float tLow = smoothstep(0.0, 0.16, h);
+      float tHigh = smoothstep(0.11, 0.46, h);
       sky = mix(uHorizon, uMid, tLow);
       sky = mix(sky, uZenith, tHigh);
     } else {
@@ -72,10 +72,10 @@ export function GoldenHourSky({
       depthWrite: false,
       fog: false,
       uniforms: {
-        uZenith: { value: new THREE.Color("#32212F") },
-        uMid: { value: new THREE.Color("#734857") },
+        uZenith: { value: new THREE.Color("#261624") },
+        uMid: { value: new THREE.Color("#5E394A") },
         uHorizon: { value: new THREE.Color("#F0A875") },
-        uGround: { value: new THREE.Color("#422D3C") },
+        uGround: { value: new THREE.Color("#3D2837") },
         uSunDir: { value: new THREE.Vector3(...sunDirection).normalize() },
         uSunGlow: { value: new THREE.Color("#F6C399") },
         uSkipOutput: { value: bloomActive ? 1.0 : 0.0 },

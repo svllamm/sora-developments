@@ -169,9 +169,10 @@ export function PersistentCanvas() {
             >
               <SceneController />
               <Plinth
-                color={goldenMode ? "#D9C6B5" : activeProject.lighting.plinthColor}
+                color={goldenMode ? "#C7B09E" : activeProject.lighting.plinthColor}
                 edgeColor={goldenMode ? "#32212F" : activeProject.lighting.edgeColor}
                 shadowOpacity={goldenMode ? 0.24 : activeProject.archetype === "cantilever" ? 0.3 : 0.18}
+                fullBleed={goldenMode}
               />
               <BuildingSwitch />
               {process.env.NODE_ENV === "development" && <PerfProbe />}

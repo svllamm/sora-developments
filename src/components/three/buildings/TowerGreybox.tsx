@@ -152,8 +152,8 @@ export function TowerGreybox() {
   const isContact = routeMode === "contact";
   const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
   const goldenMode = isSoraGoldenMode(routeMode, activeProjectSlug);
-  const slabColor = goldenMode ? "#EBDDD0" : "#ECECE7";
-  const podiumColor = goldenMode ? "#DFCEBE" : "#E0E0DA";
+  const slabColor = goldenMode ? "#F4EAE0" : "#ECECE7";
+  const podiumColor = goldenMode ? "#EBDCCF" : "#E0E0DA";
   const edgeHex = goldenMode ? "#32212F" : lighting.edgeColor;
 
   // Pre-compute cumulative floor elevations and shared unit geometries
@@ -796,7 +796,7 @@ export function TowerGreybox() {
         </group>
       )}
 
-      {/* Urban context blocks — warm hazy plum-cream backdrop in Golden Hour */}
+      {/* Urban context blocks — deeper muted plum-mauve horizon silhouettes */}
       {contextMasses.map((ctx, idx) => (
         <group
           key={`ctx-${idx}`}
@@ -807,7 +807,7 @@ export function TowerGreybox() {
         >
           <mesh geometry={unitBoxGeo} receiveShadow>
             <meshStandardMaterial
-              color={goldenMode ? "#C5AEB0" : "#DCDCD7"}
+              color={goldenMode ? "#6F5864" : "#DCDCD7"}
               roughness={0.96}
               metalness={0}
             />
@@ -816,7 +816,7 @@ export function TowerGreybox() {
             <lineBasicMaterial
               color={edgeHex}
               transparent
-              opacity={goldenMode ? 0.14 : 0.09}
+              opacity={goldenMode ? 0.2 : 0.09}
             />
           </lineSegments>
         </group>
