@@ -305,3 +305,30 @@ export function createContactShadowTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/**
+ * Tileable fine multi-directional water wave normal map (zero texture stretching when repeat
+ * matches physical world meters: repeatX = width/tileSize, repeatY = depth/tileSize).
+ */
+export function createWaterNormalMap(repeatX: number, repeatY: number): THREE.CanvasTexture {
+  const size = 256;
+  const height = new Float32Array(size * size);
+  const TWO_PI = Math.PI * 2;
+
+  for (let y = 0; y < size; y++) {
+    const v = (y / size) * TWO_PI;
+    for (let x = 0; x < size; x++) {
+      const u = (x / size) * TWO_PI;
+      // Seamless periodic wave superposition across multiple frequencies & angles
+      const w1 = Math.sin(u * 3 + v * 2) * 0.34;
+      const w2 = Math.sin(u * 6 - v * 4 + 1.2) * 0.2;
+      const w3 = Math.sin(u * 10 + v * 7 + 2.7) * 0.11;
+      const w4 = Math.sin(-u * 4 + v * 9 + 0.5) * 0.14;
+      const w5 = Math.sin(u * 15 - v * 11 + 4.1) * 0.06;
+      height[y * size + x] = w1 + w2 + w3 + w4 + w5;
+    }
+  }
+
+  const normalCanvas = heightToNormalCanvas(height, size, 2.2);
+  return configureTexture(normalCanvas, repeatX, repeatY, false);
+}

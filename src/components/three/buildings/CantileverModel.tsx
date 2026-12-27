@@ -214,8 +214,8 @@ export function CantileverModel() {
     const head = new THREE.SphereGeometry(0.024, 6, 5);
 
     const stone = createLimestonePbr(2, 1);
-    const asp = createAsphaltPbr(8, 1.5);
-    const pav = createPaverPbr(10, 2);
+    const asp = createAsphaltPbr(54, 1.5);
+    const pav = createPaverPbr(64, 2);
     const glow = createWarmGlowTexture();
     const contact = createContactShadowTexture();
 
@@ -248,10 +248,11 @@ export function CantileverModel() {
 
     for (const s of specs) {
       const { index, width, depth, height, isPodium, isCrown } = s;
-      const gInset = isPodium ? 0.18 : 0.12;
+      const gInset = isPodium ? 0.16 : 0.1;
       const gW = width - gInset * 2;
       const gD = depth - gInset * 2;
-      const gH = height * (isPodium ? 0.88 : 0.8);
+      // Solid floor-to-soffit glazing overlap so ZERO daylight slits ever appear between stacked bars
+      const gH = height * 0.94;
       const bandD = 0.04;
 
       const bands: Array<[number, number, number, number]> = [
@@ -261,15 +262,17 @@ export function CantileverModel() {
         [-gW / 2 + bandD / 2, 0, bandD, gD],
       ];
       for (const [lx, lz, sx, sz] of bands) {
-        gList.push({ floorIndex: index, lx, ly: -height * 0.06, lz, sx, sy: gH, sz, hideOnSelected: true });
+        gList.push({ floorIndex: index, lx, ly: -height * 0.03, lz, sx, sy: gH, sz, hideOnSelected: true });
         gCols.push(new THREE.Color(glassShades[seed % glassShades.length]));
         seed += 1;
       }
 
-      // Subtle unevenly lit warm apricot window bays
+      // Luminous unevenly lit warm apricot window bays matching Sora One clarity on ALL 4 sides
       const baysX = isPodium ? 4 : 6;
       const bayW = gW / baysX;
-      const litProb = isPodium ? 0.5 : isCrown ? 0.55 : 0.3;
+      const baysZ = Math.max(2, Math.floor(gD / 0.9));
+      const bayD = gD / baysZ;
+      const litProb = isPodium ? 0.68 : isCrown ? 0.62 : 0.44;
       for (let b = 0; b < baysX; b++) {
         const bx = -gW / 2 + bayW * (b + 0.5);
         for (const sz of [-1, 1]) {
@@ -277,11 +280,28 @@ export function CantileverModel() {
             litList.push({
               floorIndex: index,
               lx: bx,
-              ly: -height * 0.06,
+              ly: -height * 0.03,
               lz: sz * (gD / 2 + 0.002),
               sx: bayW - 0.1,
-              sy: gH - 0.06,
+              sy: gH - 0.08,
               sz: 0.015,
+              hideOnSelected: true,
+            });
+          }
+        }
+      }
+      for (let b = 0; b < baysZ; b++) {
+        const bz = -gD / 2 + bayD * (b + 0.5);
+        for (const sx of [-1, 1]) {
+          if (hash01(index * 41 + b * 17 + (sx > 0 ? 3 : 9)) < litProb) {
+            litList.push({
+              floorIndex: index,
+              lx: sx * (gW / 2 + 0.002),
+              ly: -height * 0.03,
+              lz: bz,
+              sx: 0.015,
+              sy: gH - 0.08,
+              sz: bayD - 0.1,
               hideOnSelected: true,
             });
           }
@@ -291,7 +311,7 @@ export function CantileverModel() {
       dList.push({
         floorIndex: index,
         lx: 0,
-        ly: -height * 0.06,
+        ly: -height * 0.03,
         lz: 0,
         sx: gW - 0.06,
         sy: gH,
@@ -300,14 +320,15 @@ export function CantileverModel() {
       });
 
       if (!isPodium) {
+        // Thick solid soffit plate capping the underside flush onto the bar below
         dList.push({
           floorIndex: index,
           lx: 0,
-          ly: -height * 0.47,
+          ly: -height * 0.46,
           lz: 0,
-          sx: width * 0.996,
-          sy: 0.072,
-          sz: depth * 0.996,
+          sx: width * 0.998,
+          sy: 0.09,
+          sz: depth * 0.998,
           hideOnSelected: true,
         });
 
@@ -376,12 +397,12 @@ export function CantileverModel() {
     const winGeo = new THREE.BufferGeometry();
     winGeo.setAttribute("position", new THREE.Float32BufferAttribute(linePos, 3));
 
-    // Ridge avenue markings (clean dashed divider, no crosswalk)
+    // Ridge avenue markings extending 200 units until dissolving into dusk horizon fog
     const marks: Array<{ x: number; z: number; sx: number; sz: number }> = [
-      { x: 0, z: 4.1, sx: 28, sz: 0.06 },
-      { x: 0, z: 7.2, sx: 28, sz: 0.06 },
+      { x: 0, z: 4.1, sx: 200, sz: 0.06 },
+      { x: 0, z: 7.2, sx: 200, sz: 0.06 },
     ];
-    for (let x = -12; x <= 12; x += 2.0) {
+    for (let x = -96; x <= 96; x += 2.0) {
       marks.push({ x, z: 5.65, sx: 1.0, sz: 0.06 });
     }
 
@@ -817,7 +838,7 @@ export function CantileverModel() {
       </instancedMesh>
       {litPanes.length > 0 && (
         <instancedMesh ref={litPaneRef} args={[unitBoxGeo, undefined, litPanes.length]} frustumCulled={false} raycast={() => null}>
-          <meshStandardMaterial color="#E8B88E" emissive="#F0A875" emissiveIntensity={0.66} toneMapped roughness={0.35} />
+          <meshStandardMaterial color="#F5CFA8" emissive="#F0A875" emissiveIntensity={1.48} toneMapped={false} roughness={0.32} />
         </instancedMesh>
       )}
       <instancedMesh ref={darkTrimRef} args={[unitBoxGeo, undefined, darkTrims.length]} castShadow receiveShadow frustumCulled={false} raycast={() => null}>
@@ -877,18 +898,27 @@ export function CantileverModel() {
         </group>
       )}
 
-      {/* Cantilever ridge boulevard (PBR asphalt, sidewalk, lamps, cars) */}
+      {/* Cantilever ridge boulevard extending 200 units into horizon fog */}
       <mesh position={[0, 0.015, 5.65]} receiveShadow>
-        <boxGeometry args={[30, 0.03, 3.3]} />
-        <meshStandardMaterial map={asphalt.map} normalMap={asphalt.normalMap} normalScale={new THREE.Vector2(0.7, 0.7)} roughnessMap={asphalt.roughnessMap} roughness={1} metalness={0.04} />
+        <boxGeometry args={[200, 0.03, 3.3]} />
+        <meshStandardMaterial color="#5A4B56" map={asphalt.map} normalMap={asphalt.normalMap} normalScale={new THREE.Vector2(0.75, 0.75)} roughnessMap={asphalt.roughnessMap} roughness={1} metalness={0.08} />
       </mesh>
       <mesh position={[0, 0.045, 3.2]} receiveShadow>
-        <boxGeometry args={[30, 0.09, 1.6]} />
-        <meshStandardMaterial map={paver.map} normalMap={paver.normalMap} normalScale={new THREE.Vector2(0.45, 0.45)} roughnessMap={paver.roughnessMap} roughness={1} metalness={0} />
+        <boxGeometry args={[200, 0.09, 1.6]} />
+        <meshStandardMaterial color="#B09D97" map={paver.map} normalMap={paver.normalMap} normalScale={new THREE.Vector2(0.45, 0.45)} roughnessMap={paver.roughnessMap} roughness={1} metalness={0} />
       </mesh>
       <mesh position={[0, 0.092, 3.98]} receiveShadow>
-        <boxGeometry args={[30, 0.02, 0.07]} />
-        <meshStandardMaterial color="#32212F" roughness={0.85} />
+        <boxGeometry args={[200, 0.02, 0.07]} />
+        <meshStandardMaterial color="#4A3846" roughness={0.85} />
+      </mesh>
+      {/* Matching endless south sidewalk & curb so zero bare road shoulder appears from any 360° angle */}
+      <mesh position={[0, 0.045, 8.1]} receiveShadow>
+        <boxGeometry args={[200, 0.09, 1.6]} />
+        <meshStandardMaterial color="#A3908B" map={paver.map} normalMap={paver.normalMap} normalScale={new THREE.Vector2(0.45, 0.45)} roughnessMap={paver.roughnessMap} roughness={1} metalness={0} />
+      </mesh>
+      <mesh position={[0, 0.092, 7.32]} receiveShadow>
+        <boxGeometry args={[200, 0.02, 0.07]} />
+        <meshStandardMaterial color="#4A3846" roughness={0.85} />
       </mesh>
       <instancedMesh ref={markingRef} args={[unitBoxGeo, undefined, markings.length]} receiveShadow raycast={() => null}>
         <meshStandardMaterial color="#EBDDD0" roughness={0.9} metalness={0} />
@@ -918,20 +948,12 @@ export function CantileverModel() {
         <meshBasicMaterial map={contactTex} transparent opacity={0.78} depthWrite={false} />
       </instancedMesh>
 
-      {/* Distant moody plum-mauve horizon context blocks */}
-      {contextMasses.map((ctx, idx) => (
-        <group key={`c-ctx-${idx}`} position={ctx.position} scale={ctx.size}>
-          <mesh geometry={unitBoxGeo} receiveShadow>
-            <meshStandardMaterial color="#67515E" roughness={0.96} metalness={0} />
-          </mesh>
-          <lineSegments geometry={unitEdgeGeo}>
-            <lineBasicMaterial color={lighting.edgeColor} transparent opacity={0.2} />
-          </lineSegments>
-        </group>
-      ))}
-      <lineSegments geometry={ctxWindowGeo}>
-        <lineBasicMaterial color="#B89CA2" transparent opacity={0.32} />
-      </lineSegments>
+      {/* Distant urban fabric, landscaped parcels & 360° lit skyline provided by shared <DuskNeighborhood /> */}
+      {false && contextMasses.length > 0 && (
+        <lineSegments geometry={ctxWindowGeo}>
+          <lineBasicMaterial color="#B89CA2" transparent opacity={0.32} />
+        </lineSegments>
+      )}
 
       {/* Warm taupe trees & deep plum scale figures */}
       <instancedMesh ref={treeTrunkRef} args={[trunkGeo, undefined, TREES.length]} castShadow receiveShadow raycast={() => null}>

@@ -117,8 +117,8 @@ export function SoraOneStreetscape() {
     markingData,
     decalSpots,
   } = useMemo(() => {
-    const asphaltPbr = createAsphaltPbr(8, 1.5);
-    const paverPbr = createPaverPbr(10, 2);
+    const asphaltPbr = createAsphaltPbr(54, 1.5);
+    const paverPbr = createPaverPbr(64, 2);
     const glow = createWarmGlowTexture();
     const contact = createContactShadowTexture();
 
@@ -129,14 +129,14 @@ export function SoraOneStreetscape() {
     const body = new THREE.CylinderGeometry(0.024, 0.028, 1, 6);
     const head = new THREE.SphereGeometry(0.024, 6, 5);
 
-    // Road markings: solid outer lines + dashed center line + zebra crosswalk right before entrance
+    // Road markings running full 200 units until completely dissolved into dusk horizon fog
     const marks: Array<{ x: number; z: number; sx: number; sz: number }> = [
-      { x: 0, z: 3.75, sx: 26, sz: 0.06 },
-      { x: 0, z: 7.05, sx: 26, sz: 0.06 },
+      { x: 0, z: 3.75, sx: 200, sz: 0.06 },
+      { x: 0, z: 7.05, sx: 200, sz: 0.06 },
     ];
-    for (let x = -11.5; x <= 11.5; x += 1.65) {
+    for (let x = -96; x <= 96; x += 1.8) {
       if (Math.abs(x) < 1.3) continue; // clear crosswalk zone
-      marks.push({ x, z: 5.4, sx: 0.85, sz: 0.07 });
+      marks.push({ x, z: 5.4, sx: 0.9, sz: 0.07 });
     }
     // Zebra crosswalk stripes
     for (let s = 0; s < 6; s++) {
@@ -374,9 +374,9 @@ export function SoraOneStreetscape() {
 
   return (
     <group ref={rootRef} name="sora-one-streetscape" visible={isDetail}>
-      {/* PBR Textured Asphalt Boulevard (lifted dusk tone across site) */}
+      {/* PBR Textured Asphalt Boulevard extending 200 units into horizon fog */}
       <mesh position={[0, 0.015, 5.4]} receiveShadow>
-        <boxGeometry args={[28, 0.03, 3.6]} />
+        <boxGeometry args={[200, 0.03, 3.6]} />
         <meshStandardMaterial
           color="#5A4B56"
           map={asphalt.map}
@@ -390,7 +390,7 @@ export function SoraOneStreetscape() {
 
       {/* North raised dusk stone sidewalk & curb bordering the arrival plaza */}
       <mesh position={[0, 0.045, 2.8]} receiveShadow>
-        <boxGeometry args={[28, 0.09, 1.6]} />
+        <boxGeometry args={[200, 0.09, 1.6]} />
         <meshStandardMaterial
           color="#B09D97"
           map={paver.map}
@@ -404,7 +404,7 @@ export function SoraOneStreetscape() {
 
       {/* South raised dusk stone sidewalk & waterfront promenade */}
       <mesh position={[0, 0.045, 8.15]} receiveShadow>
-        <boxGeometry args={[28, 0.09, 1.9]} />
+        <boxGeometry args={[200, 0.09, 1.9]} />
         <meshStandardMaterial
           color="#A3908B"
           map={paver.map}
@@ -418,11 +418,11 @@ export function SoraOneStreetscape() {
 
       {/* Plum architectural curb trim lines */}
       <mesh position={[0, 0.092, 3.58]} receiveShadow>
-        <boxGeometry args={[28, 0.02, 0.07]} />
+        <boxGeometry args={[200, 0.02, 0.07]} />
         <meshStandardMaterial color="#4A3846" roughness={0.85} />
       </mesh>
       <mesh position={[0, 0.092, 7.22]} receiveShadow>
-        <boxGeometry args={[28, 0.02, 0.07]} />
+        <boxGeometry args={[200, 0.02, 0.07]} />
         <meshStandardMaterial color="#4A3846" roughness={0.85} />
       </mesh>
 

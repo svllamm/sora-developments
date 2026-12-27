@@ -246,8 +246,9 @@ export function SceneController() {
       const peekLiftOffset = isPortrait && sheetMode === "peek" ? 1.15 : 0;
       const desktopDrawerOffset = !isPortrait && sheetMode !== "closed" ? 1.15 : 0;
 
-      const dist = (isPortrait ? 10.6 : 9.2) * wideFactor;
-      const polar = THREE.MathUtils.degToRad(46);
+      const dist = (isPortrait ? 11.4 : 10.2) * wideFactor;
+      // Sit right at 56° (compatible with OrbitControls minPolarAngle 55° so nothing fights user drag)
+      const polar = THREE.MathUtils.degToRad(56);
       const azimuth = THREE.MathUtils.degToRad(36);
       const horiz = Math.sin(polar) * dist;
 
@@ -497,10 +498,10 @@ export function SceneController() {
 
   return (
     <>
-      <color attach="background" args={[isHomeRoute ? "#1C121B" : skyPalette.horizon]} />
+      <color attach="background" args={[skyPalette.horizon]} />
       <fog
         attach="fog"
-        args={[isHomeRoute ? "#261824" : skyPalette.horizon, isHomeRoute ? 22 : 24, isHomeRoute ? 62 : 66]}
+        args={[skyPalette.horizon, 20, 52]}
       />
       <GoldenHourSky bloomActive={bloomActive} palette={skyPalette} />
 
@@ -605,10 +606,10 @@ export function SceneController() {
           enablePan={false}
           enableDamping={!reducedMotion}
           dampingFactor={0.08}
-          minDistance={3.6}
-          maxDistance={21}
-          minPolarAngle={0.25}
-          maxPolarAngle={Math.PI / 2 - 0.06}
+          minDistance={7.5}
+          maxDistance={19.5}
+          minPolarAngle={THREE.MathUtils.degToRad(55)}
+          maxPolarAngle={THREE.MathUtils.degToRad(85)}
           onStart={() => {
             // User always wins: cancel any automated floor-focus flight on drag/zoom
             transitioningRef.current = false;

@@ -76,9 +76,9 @@ export function Plinth({
 
   return (
     <group name="architectural-plinth">
-      {/* Main plinth / full-bleed ground plane (top surface sits precisely at y = 0) */}
+      {/* Main plinth / seamless full-bleed horizon ground plane (240x240 dissolves into fog) */}
       <mesh position={[0, -0.21, 0]} receiveShadow>
-        <boxGeometry args={[fullBleed ? 120 : 18, 0.42, fullBleed ? 120 : 18]} />
+        <boxGeometry args={[fullBleed ? 240 : 18, 0.42, fullBleed ? 240 : 18]} />
         <meshStandardMaterial color={color} roughness={0.94} metalness={0} />
       </mesh>
 

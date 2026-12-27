@@ -11,6 +11,7 @@ import { Plinth } from "./Plinth";
 import { SceneController } from "./SceneController";
 import { BuildingSwitch } from "./buildings/BuildingSwitch";
 import { DuskWaterfrontLayers } from "./DuskWaterfrontLayers";
+import { DuskNeighborhood } from "./DuskNeighborhood";
 import { getDefaultProject, getProjectBySlug } from "@/data";
 import { StaticFallback } from "@/components/ui/StaticFallback";
 
@@ -174,6 +175,7 @@ export function PersistentCanvas() {
                 fullBleed
               />
               <DuskWaterfrontLayers />
+              <DuskNeighborhood />
               <BuildingSwitch />
               {process.env.NODE_ENV === "development" && <PerfProbe />}
             </PerformanceMonitor>

@@ -826,36 +826,10 @@ export function TowerGreybox() {
         </group>
       )}
 
-      {/* Urban context blocks — atmospheric dusk silhouettes (Home) or muted mauve (Day/Projects) */}
-      {contextMasses.map((ctx, idx) => (
-        <group
-          key={`ctx-${idx}`}
-          ref={(el) => {
-            contextRefs.current[idx] = el;
-          }}
-          visible={isDetail}
-        >
-          <mesh geometry={unitBoxGeo} receiveShadow>
-            <meshStandardMaterial
-              color="#412F3F"
-              roughness={0.95}
-              metalness={0}
-            />
-          </mesh>
-          <lineSegments geometry={unitEdgeGeo}>
-            <lineBasicMaterial
-              color="#73546A"
-              transparent
-              opacity={0.28}
-            />
-          </lineSegments>
-        </group>
-      ))}
+      {/* Instanced abstract trees & entrance scale figures */}
+      <ScaleEntourage contextMasses={[]} />
 
-      {/* Instanced abstract trees, entrance scale figures & subtle context window lines */}
-      <ScaleEntourage contextMasses={contextMasses} />
-
-      {/* Golden Hour urban streetscape (Sora One ONLY: road, crosswalk, lamps, cars, reflecting pool) */}
+      {/* Urban streetscape (road, crosswalk, lamps, cars, reflecting pool) */}
       {goldenMode && <SoraOneStreetscape />}
     </group>
   );

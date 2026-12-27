@@ -33,17 +33,25 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
       {/* Side floor selector rail */}
       <FloorRail floors={project.floors} />
 
+      {/* Full-viewport seamless feathered vignette behind bottom-left caption — ZERO hard box edge */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 -z-10 transition-opacity duration-200 ${
+          hideBottomCaption ? "opacity-0 md:opacity-100" : "opacity-100"
+        }`}
+        style={{
+          background:
+            "radial-gradient(ellipse 46% 36% at 8% 96%, rgba(28, 18, 27, 0.88) 0%, rgba(28, 18, 27, 0.42) 55%, transparent 100%)",
+        }}
+      />
+
       {/* Borderless bottom-left dusk caption & reset control */}
       <div
         className={`safe-px pointer-events-none fixed inset-x-0 bottom-5 z-20 transition-opacity duration-200 md:right-auto md:bottom-8 md:left-24 ${
           hideBottomCaption ? "opacity-0 md:opacity-100" : "opacity-100"
         }`}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed bottom-0 left-0 -z-10 hidden h-64 w-[520px] bg-gradient-to-tr from-[#1C121B]/88 via-[#1C121B]/46 to-transparent md:block"
-        />
-        <div className="pointer-events-auto ml-16 max-w-sm bg-gradient-to-t from-[#1C121B]/82 via-[#1C121B]/48 to-transparent p-3 text-[#EBDDD0] md:ml-0 md:bg-none md:p-0">
+        <div className="pointer-events-auto ml-16 max-w-sm text-[#EBDDD0] md:ml-0">
           <div className="flex items-center gap-3">
             <span aria-hidden="true" className="h-px w-6 bg-[#F0A875]" />
             <p className="text-[14px] font-normal tracking-[0.14em] text-[#EBDDD0]/85 uppercase tabular-nums">

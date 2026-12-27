@@ -25,9 +25,9 @@ export function GoldenHourBloom() {
     const renderPass = new RenderPass(scene, camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, size.width), Math.max(1, size.height)),
-      0.22, // dreamy twilight halo touching ONLY HDR lit windows, lamps & headlights
-      0.34, // tight photographic spread
-      1.04  // selective threshold keeping limestone facade & mullions razor crisp
+      0.13, // calm, consistent optical halo across all 360° orbit angles
+      0.24, // tight spread so windows & mullions stay razor crisp
+      1.18  // high threshold — avoids glare flaring when backlit or viewed straight-on
     );
     const outputPass = new OutputPass();
 
