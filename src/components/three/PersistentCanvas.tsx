@@ -168,6 +168,7 @@ export function PersistentCanvas() {
               <Plinth
                 color={activeProject.lighting.plinthColor}
                 edgeColor={activeProject.lighting.edgeColor}
+                shadowOpacity={activeProject.archetype === "cantilever" ? 0.3 : 0.18}
               />
               <BuildingSwitch />
               {process.env.NODE_ENV === "development" && <PerfProbe />}

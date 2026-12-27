@@ -418,13 +418,19 @@ export function SceneController() {
     }
   });
 
+  const isCantilever = activeProject.archetype === "cantilever";
+
   return (
     <>
       <color attach="background" args={[lighting.background]} />
       <fog attach="fog" args={[lighting.fog, lighting.fogNear, lighting.fogFar]} />
 
-      {/* Baked single-frame bright monochrome studio dome calibrated so glazing reflects clearly without flattening contrast */}
-      <Environment resolution={128} frames={1} environmentIntensity={0.68}>
+      {/* Baked single-frame studio dome; dimmed on Cantilever so shadows under overhangs stay deep & crisp */}
+      <Environment
+        resolution={128}
+        frames={1}
+        environmentIntensity={isCantilever ? 0.44 : 0.68}
+      >
         <Lightformer
           form="rect"
           intensity={2.6}
@@ -467,9 +473,15 @@ export function SceneController() {
         />
       </Environment>
 
-      {/* Higher key-to-fill ratio for crisp architectural shadows on plinth and under slabs */}
+      {/* Higher key-to-fill ratio on Cantilever for razor-sharp, long shadows under every cantilever */}
       <ambientLight intensity={lighting.ambientIntensity} color="#FFFFFF" />
-      <hemisphereLight args={["#F5F5F2", "#A8A8A2", 0.42]} />
+      <hemisphereLight
+        args={[
+          isCantilever ? "#F2F2EE" : "#F5F5F2",
+          isCantilever ? "#6B6B65" : "#A8A8A2",
+          isCantilever ? 0.28 : 0.42,
+        ]}
+      />
 
       <directionalLight
         ref={keyLightRef}
@@ -483,10 +495,10 @@ export function SceneController() {
         shadow-camera-top={11}
         shadow-camera-bottom={-11}
         shadow-camera-near={1}
-        shadow-camera-far={38}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
-        shadow-radius={activeProject.archetype === "cantilever" ? 1.1 : 1.6}
+        shadow-camera-far={42}
+        shadow-bias={isCantilever ? -0.0003 : -0.0004}
+        shadow-normalBias={isCantilever ? 0.02 : 0.025}
+        shadow-radius={isCantilever ? 0.85 : 1.6}
       />
 
       {/* Restrained cool-monochrome rim/fill so shaded elevations stay noticeably deeper than sunlit faces */}

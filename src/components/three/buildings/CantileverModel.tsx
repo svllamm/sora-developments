@@ -129,6 +129,8 @@ export function CantileverModel() {
   const setHoveredUnit = useSceneStore((s) => s.setHoveredUnit);
 
   const floorRefs = useRef<FloorRuntime[]>([]);
+  const coreGroupRef = useRef<THREE.Group | null>(null);
+  const coreMainRef = useRef<THREE.Mesh | null>(null);
   const pointerDownRef = useRef<PointerDownMeta | null>(null);
 
   const glazingRef = useRef<THREE.InstancedMesh | null>(null);
@@ -194,13 +196,14 @@ export function CantileverModel() {
 
     for (const s of specs) {
       const { index, width, depth, height, isPodium, isCrown } = s;
-      const gInset = isPodium ? 0.2 : 0.14;
+      const gInset = isPodium ? 0.18 : 0.12;
       const gW = width - gInset * 2;
       const gD = depth - gInset * 2;
-      const gH = height * (isPodium ? 0.8 : 0.68);
+      // Full floor-to-slab glazing height so stacked bars connect solidly with ZERO floating air gap
+      const gH = height * (isPodium ? 0.88 : 0.8);
       const bandD = 0.04;
 
-      // Perimeter glazing bands
+      // Perimeter glazing bands centered between slab bottom and slab top
       const bands: Array<[number, number, number, number]> = [
         [0, gD / 2 - bandD / 2, gW, bandD],
         [0, -gD / 2 + bandD / 2, gW, bandD],
@@ -208,33 +211,42 @@ export function CantileverModel() {
         [-gW / 2 + bandD / 2, 0, bandD, gD],
       ];
       for (const [lx, lz, sx, sz] of bands) {
-        gList.push({ floorIndex: index, lx, ly: 0, lz, sx, sy: gH, sz, hideOnSelected: true });
+        gList.push({
+          floorIndex: index,
+          lx,
+          ly: -height * 0.06,
+          lz,
+          sx,
+          sy: gH,
+          sz,
+          hideOnSelected: true,
+        });
         gCols.push(new THREE.Color(glassShades[seed % glassShades.length]));
         seed += 1;
       }
 
-      // Inner dark core backing
+      // Inner dark core backing (fills floor-to-slab solidly so overhangs cast crisp shadows)
       dList.push({
         floorIndex: index,
         lx: 0,
-        ly: 0,
+        ly: -height * 0.06,
         lz: 0,
-        sx: gW - 0.08,
+        sx: gW - 0.06,
         sy: gH,
-        sz: gD - 0.08,
+        sz: gD - 0.06,
         hideOnSelected: true,
       });
 
-      // Signature dark charcoal cantilevered fascia soffit rim below every floating bar
+      // Signature dark charcoal cantilevered fascia soffit rim sitting flush under every slab
       if (!isPodium) {
         dList.push({
           floorIndex: index,
           lx: 0,
-          ly: -height * 0.44,
+          ly: -height * 0.47,
           lz: 0,
-          sx: width * 0.995,
-          sy: 0.055,
-          sz: depth * 0.995,
+          sx: width * 0.996,
+          sy: 0.072,
+          sz: depth * 0.996,
           hideOnSelected: true,
         });
       }
@@ -292,7 +304,7 @@ export function CantileverModel() {
           );
         }
 
-        // Sleek frosted glass terrace balustrades along top of cantilevered slabs
+        // Sleek frosted glass terrace balustrades sitting flush on the top edge of cantilevered slabs
         rList.push({
           floorIndex: index,
           lx: 0,
@@ -313,7 +325,7 @@ export function CantileverModel() {
           ly: height * 0.34,
           lz: depth / 2 + 0.45,
           sx: 2.5,
-          sy: 0.07,
+          sy: 0.075,
           sz: 0.9,
           hideOnSelected: true,
         });
@@ -321,75 +333,77 @@ export function CantileverModel() {
           dList.push({
             floorIndex: index,
             lx: cx,
-            ly: -0.02,
+            ly: -0.05,
             lz: depth / 2 + 0.72,
-            sx: 0.06,
-            sy: height * 0.84,
-            sz: 0.06,
+            sx: 0.065,
+            sy: height * 0.88,
+            sz: 0.065,
             hideOnSelected: true,
           });
         }
       }
 
-      // Slender engineered pilotis supporting the deep West overhang (L2)
+      // Slender engineered pilotis supporting the deep West overhang (L2) down flush to y = 0
       if (index === 1) {
         dList.push(
           {
             floorIndex: index,
             lx: -width / 2 + 0.25,
-            ly: -height * 0.98,
+            ly: -height * 1.04,
             lz: depth / 2 - 0.25,
-            sx: 0.09,
-            sy: 0.64,
-            sz: 0.09,
+            sx: 0.11,
+            sy: 0.68,
+            sz: 0.11,
             hideOnSelected: false,
           },
           {
             floorIndex: index,
             lx: -width / 2 + 0.25,
-            ly: -height * 0.98,
+            ly: -height * 1.04,
             lz: -depth / 2 + 0.25,
-            sx: 0.09,
-            sy: 0.64,
-            sz: 0.09,
+            sx: 0.11,
+            sy: 0.68,
+            sz: 0.11,
             hideOnSelected: false,
           }
         );
       }
 
-      // Dramatic cantilevered blade roof canopy atop Crown (L9)
+      // Dramatic cantilevered blade roof canopy anchored cleanly onto Crown (L9)
       if (isCrown) {
         lList.push({
           floorIndex: index,
           lx: -0.45,
-          ly: height * 0.62,
+          ly: height * 0.63,
           lz: 0,
           sx: width + 1.55,
-          sy: 0.075,
+          sy: 0.08,
           sz: depth + 0.55,
           hideOnSelected: true,
         });
         dList.push({
           floorIndex: index,
           lx: -0.45,
-          ly: height * 0.57,
+          ly: height * 0.58,
           lz: 0,
           sx: width + 1.5,
-          sy: 0.035,
+          sy: 0.04,
           sz: depth + 0.5,
           hideOnSelected: true,
         });
         for (const px of [-width / 2 + 0.22, width / 2 - 0.22]) {
-          dList.push({
-            floorIndex: index,
-            lx: px,
-            ly: height * 0.5,
-            lz: depth / 2 - 0.22,
-            sx: 0.08,
-            sy: 0.22,
-            sz: 0.08,
-            hideOnSelected: true,
-          });
+          for (const pz of [-depth / 2 + 0.22, depth / 2 - 0.22]) {
+            dList.push({
+              floorIndex: index,
+              lx: px,
+              ly: height * 0.51,
+              lz: pz,
+              sx: 0.085,
+              sy: 0.18,
+              sz: 0.085,
+              hideOnSelected: true,
+            });
+          }
         }
       }
     }
@@ -527,6 +541,7 @@ export function CantileverModel() {
     const visibleFlags: boolean[] = [];
     const centerYs: number[] = [];
     const isSelFlags: boolean[] = [];
+    let maxVisibleTop = 0;
 
     for (let i = 0; i < floorSpecs.length; i++) {
       const runtime = floorRefs.current[i];
@@ -565,7 +580,8 @@ export function CantileverModel() {
       }
 
       runtime.group.visible = true;
-      const slabH = isSelected ? spec.height * 0.56 : spec.height * 0.18;
+      // Thicker solid slab band (0.24) so every cantilevered bar seats cleanly on the level beneath
+      const slabH = isSelected ? spec.height * 0.56 : spec.height * 0.24;
       const storyCenterY = spec.baseY + spec.height / 2 + runtime.lift;
       const slabCenterY = isSelected
         ? spec.baseY + slabH / 2 + runtime.lift
@@ -577,6 +593,11 @@ export function CantileverModel() {
       visibleFlags[i] = !isAbove;
       centerYs[i] = storyCenterY;
       isSelFlags[i] = isSelected;
+
+      if (!isAbove) {
+        const floorTop = isSelected ? spec.baseY + slabH : spec.baseY + spec.height;
+        if (floorTop > maxVisibleTop) maxVisibleTop = floorTop;
+      }
 
       if (runtime.meshMat) {
         runtime.meshMat.transparent = runtime.opacity < 0.99;
@@ -623,6 +644,17 @@ export function CantileverModel() {
     syncInstances(darkTrimRef.current, darkTrims);
     syncInstances(louverRef.current, louvers);
     syncInstances(railRef.current, rails);
+
+    // Vertical structural core (stairs & elevator shaft) tying every shifted cantilevered bar together
+    if (coreGroupRef.current && coreMainRef.current) {
+      const coreH =
+        isDetail && selectedFloorIndex !== null
+          ? Math.max(0.01, maxVisibleTop - 0.02)
+          : Math.max(0.01, maxVisibleTop + 0.36);
+      coreGroupRef.current.visible = coreH > 0.05;
+      coreGroupRef.current.scale.set(1, coreH, 1);
+      coreGroupRef.current.position.set(0.02, coreH / 2, -0.05);
+    }
 
     if (needsMoreFrames) state.invalidate();
   });
@@ -721,6 +753,24 @@ export function CantileverModel() {
         );
       })}
 
+      {/* Bold vertical structural core (stairs & elevator shaft) anchoring all shifted bars */}
+      <group ref={coreGroupRef} name="cantilever-structural-core">
+        <mesh ref={coreMainRef} geometry={unitBoxGeo} scale={[1.38, 1, 1.32]} castShadow receiveShadow>
+          <meshStandardMaterial color={lighting.coreColor} roughness={0.86} metalness={0.04} />
+        </mesh>
+        {/* Recessed crisp vertical reveal/shaft edge framing */}
+        <lineSegments geometry={unitEdgeGeo} scale={[1.38, 1, 1.32]}>
+          <lineBasicMaterial color="#0D0D0C" transparent opacity={0.62} />
+        </lineSegments>
+        {/* Secondary stair-tower concrete fin visibly stitching the front-west junction */}
+        <mesh geometry={unitBoxGeo} position={[-0.74, 0, 0.25]} scale={[0.24, 1, 1.05]} castShadow receiveShadow>
+          <meshStandardMaterial color="#4D4D49" roughness={0.84} metalness={0} />
+        </mesh>
+        <lineSegments geometry={unitEdgeGeo} position={[-0.74, 0, 0.25]} scale={[0.24, 1, 1.05]}>
+          <lineBasicMaterial color="#0D0D0C" transparent opacity={0.5} />
+        </lineSegments>
+      </group>
+
       {/* Instanced glazing, dark charcoal fascia/pilotis, horizontal louvers & balustrades */}
       <instancedMesh
         ref={glazingRef}
@@ -744,7 +794,7 @@ export function CantileverModel() {
         frustumCulled={false}
         raycast={() => null}
       >
-        <meshStandardMaterial color="#32322F" roughness={0.58} metalness={0.32} />
+        <meshStandardMaterial color="#262623" roughness={0.62} metalness={0.28} />
       </instancedMesh>
 
       <instancedMesh

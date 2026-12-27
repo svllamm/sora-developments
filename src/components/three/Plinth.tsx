@@ -6,13 +6,14 @@ import * as THREE from "three";
 interface PlinthProps {
   color: string;
   edgeColor: string;
+  shadowOpacity?: number;
 }
 
 /**
  * Shared architectural plinth and hairline drafting grid.
  * Built with merged BufferGeometries to keep draw calls minimal on mid-range mobile.
  */
-export function Plinth({ color, edgeColor }: PlinthProps) {
+export function Plinth({ color, edgeColor, shadowOpacity = 0.18 }: PlinthProps) {
   const { gridGeometry, borderGeometry } = useMemo(() => {
     const size = 18;
     const half = size / 2;
@@ -64,7 +65,7 @@ export function Plinth({ color, edgeColor }: PlinthProps) {
       {/* Extended ground plane so soft shadows never clip abruptly */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.43, 0]} receiveShadow>
         <planeGeometry args={[90, 90]} />
-        <shadowMaterial transparent opacity={0.18} />
+        <shadowMaterial transparent opacity={shadowOpacity} />
       </mesh>
     </group>
   );
