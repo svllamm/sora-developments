@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -230,6 +231,12 @@ export function HomeExperience() {
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7 md:gap-4">
+              <Link
+                href="/projects/sora-one"
+                className="border border-ink bg-ink px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-white hover:text-ink md:px-6 md:py-3"
+              >
+                Explore residences
+              </Link>
               <button
                 type="button"
                 onClick={scrollToTop}
@@ -237,9 +244,6 @@ export function HomeExperience() {
               >
                 Replay from plan
               </button>
-              <span className="border border-ink bg-ink px-5 py-2.5 text-[14px] font-medium text-white md:px-6 md:py-3">
-                Private Residences · Now Pre-Launching
-              </span>
             </div>
           </div>
         </div>

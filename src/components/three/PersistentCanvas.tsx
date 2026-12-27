@@ -87,7 +87,7 @@ export function PersistentCanvas() {
     <>
       <div
         className={`fixed inset-0 z-0 h-dvh w-full ${
-          interactive ? "pointer-events-auto" : "pointer-events-none"
+          interactive ? "pointer-events-auto touch-none" : "pointer-events-none"
         }`}
         aria-hidden={!interactive}
       >

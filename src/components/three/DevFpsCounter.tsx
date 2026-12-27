@@ -52,6 +52,8 @@ export function DevFpsCounter() {
   const deviceTier = useSceneStore((s) => s.deviceTier);
   const effectiveDpr = useSceneStore((s) => s.effectiveDpr);
   const perfStatus = useSceneStore((s) => s.perfStatus);
+  const routeMode = useSceneStore((s) => s.routeMode);
+  const sheetMode = useSceneStore((s) => s.sheetMode);
   const [readout, setReadout] = useState({
     fps: 0,
     idle: true,
@@ -80,10 +82,16 @@ export function DevFpsCounter() {
 
   if (process.env.NODE_ENV !== "development") return null;
 
+  // Slide left of the open desktop unit drawer so it never hides Close or floor title
+  const drawerShift =
+    routeMode === "project-detail" && sheetMode !== "closed"
+      ? "md:right-[404px] lg:right-[434px]"
+      : "";
+
   return (
     <aside
       aria-label="Development performance monitor"
-      className="pointer-events-none fixed top-[74px] right-3 z-50 border border-ink bg-white/95 px-2.5 py-1 text-[14px] leading-tight text-ink tabular-nums"
+      className={`pointer-events-none fixed top-[74px] right-3 z-50 border border-ink bg-white/95 px-2.5 py-1 text-[14px] leading-tight text-ink tabular-nums transition-[right] duration-200 ${drawerShift}`}
     >
       <div className="flex items-center gap-1.5 font-medium">
         <span>{readout.idle ? "IDLE" : `${readout.fps} FPS`}</span>

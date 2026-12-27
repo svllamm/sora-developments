@@ -4,11 +4,20 @@ import type { DeviceTier } from "@/lib/deviceTier";
 
 export type RouteMode = "home" | "projects" | "project-detail" | "about" | "contact";
 export type PerfStatus = "nominal" | "inclined" | "declined" | "fallback";
+export type SheetMode = "closed" | "peek" | "expanded";
 
 interface SceneState {
   routeMode: RouteMode;
   activeProjectSlug: string;
   activeChapter: 0 | 1 | 2 | 3;
+
+  // Interactive Project Details state (Phase 1B)
+  selectedFloorIndex: number | null;
+  hoveredFloorIndex: number | null;
+  selectedUnitId: string | null;
+  hoveredUnitId: string | null;
+  sheetMode: SheetMode;
+  cameraResetNonce: number;
 
   // Device & adaptive quality
   deviceTier: DeviceTier;
@@ -22,12 +31,18 @@ interface SceneState {
   perfStatus: PerfStatus;
   rendererName: string;
 
-  // Interactive drawer/sheet lock hook (used in 1B)
+  // Interactive drawer/sheet lock hook
   overlayOpen: boolean;
 
   setRouteMode: (mode: RouteMode) => void;
   setActiveProjectSlug: (slug: string) => void;
   setActiveChapter: (chapter: 0 | 1 | 2 | 3) => void;
+  selectFloor: (floorIndex: number | null) => void;
+  setHoveredFloor: (floorIndex: number | null) => void;
+  selectUnit: (unitId: string | null, openSheet?: boolean) => void;
+  setHoveredUnit: (unitId: string | null) => void;
+  setSheetMode: (mode: SheetMode) => void;
+  resetBuildingView: () => void;
   applyHardwareProfile: (profile: {
     tier: DeviceTier;
     webglSupported: boolean;
@@ -49,6 +64,13 @@ export const useSceneStore = create<SceneState>((set) => ({
   activeProjectSlug: getDefaultProject().slug,
   activeChapter: 0,
 
+  selectedFloorIndex: null,
+  hoveredFloorIndex: null,
+  selectedUnitId: null,
+  hoveredUnitId: null,
+  sheetMode: "closed",
+  cameraResetNonce: 0,
+
   deviceTier: "mid",
   webglSupported: true,
   contextLost: false,
@@ -62,10 +84,61 @@ export const useSceneStore = create<SceneState>((set) => ({
 
   overlayOpen: false,
 
-  setRouteMode: (routeMode) => set({ routeMode }),
+  setRouteMode: (routeMode) =>
+    set(() =>
+      routeMode !== "project-detail"
+        ? {
+            routeMode,
+            selectedFloorIndex: null,
+            hoveredFloorIndex: null,
+            selectedUnitId: null,
+            hoveredUnitId: null,
+            sheetMode: "closed" as SheetMode,
+            overlayOpen: false,
+          }
+        : { routeMode }
+    ),
   setActiveProjectSlug: (activeProjectSlug) => set({ activeProjectSlug }),
   setActiveChapter: (chapter) =>
     set((state) => (state.activeChapter === chapter ? state : { activeChapter: chapter })),
+
+  selectFloor: (floorIndex) =>
+    set({
+      selectedFloorIndex: floorIndex,
+      selectedUnitId: null,
+      hoveredUnitId: null,
+      sheetMode: floorIndex === null ? "closed" : "peek",
+      overlayOpen: floorIndex !== null,
+    }),
+  setHoveredFloor: (hoveredFloorIndex) =>
+    set((state) =>
+      state.hoveredFloorIndex === hoveredFloorIndex ? state : { hoveredFloorIndex }
+    ),
+  selectUnit: (selectedUnitId, openSheet = true) =>
+    set((state) => ({
+      selectedUnitId,
+      ...(openSheet && selectedUnitId !== null && state.sheetMode === "closed"
+        ? { sheetMode: "peek" as SheetMode, overlayOpen: true }
+        : {}),
+    })),
+  setHoveredUnit: (hoveredUnitId) =>
+    set((state) => (state.hoveredUnitId === hoveredUnitId ? state : { hoveredUnitId })),
+  setSheetMode: (sheetMode) =>
+    set({
+      sheetMode,
+      overlayOpen: sheetMode !== "closed",
+    }),
+  resetBuildingView: () =>
+    set((state) => ({
+      selectedFloorIndex: null,
+      hoveredFloorIndex: null,
+      selectedUnitId: null,
+      hoveredUnitId: null,
+      sheetMode: "closed",
+      overlayOpen: false,
+      cameraResetNonce: state.cameraResetNonce + 1,
+    })),
+
   applyHardwareProfile: (profile) =>
     set({
       deviceTier: profile.tier,

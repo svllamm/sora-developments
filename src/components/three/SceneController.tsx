@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { towerProject } from "@/data/projects/tower";
 import { scrollState, subscribeSceneInvalidate } from "@/lib/scrollRef";
@@ -14,25 +16,21 @@ interface CameraKeyframe {
 }
 
 const HOME_KEYFRAMES: CameraKeyframe[] = [
-  // Chapter 0 — Plan (nearly top-down reading of the 2D floorplan)
   {
     progress: 0.0,
     position: new THREE.Vector3(0.05, 14.2, 2.35),
     target: new THREE.Vector3(0.0, 0.0, 0.35),
   },
-  // Chapter 1 — Extrusion (sweeping 3/4 orbit as floors stack upward)
   {
     progress: 0.33,
     position: new THREE.Vector3(9.4, 5.5, 9.6),
     target: new THREE.Vector3(0.0, 2.25, 0.0),
   },
-  // Chapter 2 — Massing & Context (wide elevated 3/4 so crown never clips under navbar)
   {
     progress: 0.67,
     position: new THREE.Vector3(-10.2, 7.2, 12.6),
     target: new THREE.Vector3(0.0, 2.95, 0.0),
   },
-  // Chapter 3 — Horizon & CTA (calm hero framing with generous breathing room)
   {
     progress: 1.0,
     position: new THREE.Vector3(8.8, 4.4, 12.4),
@@ -65,24 +63,45 @@ function sampleKeyframes(
 }
 
 /**
- * Owns camera choreography and monochrome lighting sweep inside frameloop="demand".
- * Wakes on scroll updates and stops calling invalidate() once damped values settle.
+ * Single-writer camera rig:
+ * - On Home: scroll-driven keyframes via smooth damping.
+ * - On Project Details: OrbitControls owns the camera, with one-shot elevated
+ *   top-angle transitions when selecting a floor (cancelled immediately on user drag).
  */
 export function SceneController() {
   const { invalidate, size } = useThree();
+  const routeMode = useSceneStore((s) => s.routeMode);
+  const selectedFloorIndex = useSceneStore((s) => s.selectedFloorIndex);
+  const cameraResetNonce = useSceneStore((s) => s.cameraResetNonce);
+  const sheetMode = useSceneStore((s) => s.sheetMode);
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
   const shadowMapSize = useSceneStore((s) => s.shadowMapSize);
   const setActiveChapter = useSceneStore((s) => s.setActiveChapter);
 
   const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+
   const desiredPos = useRef(new THREE.Vector3());
   const desiredTarget = useRef(new THREE.Vector3());
   const currentTarget = useRef(new THREE.Vector3(0, 0, 0.35));
   const initialized = useRef(false);
+  const transitioningRef = useRef(false);
 
-  const { lighting } = towerProject;
+  const isDetail = routeMode === "project-detail";
+  const { lighting, floors } = towerProject;
 
-  // Subscribe external scroll updates to wake the demand frameloop immediately
+  // Pre-compute each floor's top elevation for accurate top-angled focus framing
+  const floorTopElevations = useMemo(() => {
+    let cursor = 0;
+    const out: number[] = [];
+    for (const f of floors) {
+      out.push(cursor + f.massing.height * 0.62);
+      cursor += f.massing.height;
+    }
+    return out;
+  }, [floors]);
+
+  // Subscribe external scroll updates to wake frameloop="demand"
   useEffect(() => {
     const unsub = subscribeSceneInvalidate(() => {
       invalidate();
@@ -91,17 +110,122 @@ export function SceneController() {
     return unsub;
   }, [invalidate]);
 
-  // Adjust framing cleanly on narrow portrait mobile screens so the tower never clips
   useEffect(() => {
     initialized.current = false;
     invalidate();
   }, [size.width, size.height, invalidate]);
 
+  // Trigger a one-shot camera focus whenever switching into Detail or selecting/resetting a floor
+  useEffect(() => {
+    if (!isDetail) {
+      transitioningRef.current = false;
+      invalidate();
+      return;
+    }
+
+    const aspect = size.width / Math.max(1, size.height);
+    const isPortrait = aspect < 0.85;
+
+    if (selectedFloorIndex === null) {
+      const mobileDist = isPortrait ? 1.38 : 1.0;
+      desiredTarget.current.set(0, isPortrait ? 2.5 : 2.75, 0);
+      desiredPos.current.set(8.6 * mobileDist, 5.1 * mobileDist, 10.6 * mobileDist);
+    } else {
+      const floor = floors[selectedFloorIndex];
+      const topY = floorTopElevations[selectedFloorIndex] ?? 2.0;
+      const offsetX = floor?.massing.offsetX ?? 0;
+      const offsetZ = floor?.massing.offsetZ ?? 0;
+
+      // On mobile peek bottom sheet, aim slightly lower so the sliced floor sits in the upper visible half
+      const peekLiftOffset = isPortrait && sheetMode === "peek" ? 0.68 : 0;
+
+      desiredTarget.current.set(offsetX, topY - peekLiftOffset, offsetZ);
+
+      // Oblique top-angle (~44° polar from vertical) so unit partitions read clearly
+      const dist = isPortrait ? 6.9 : 5.4;
+      const polar = THREE.MathUtils.degToRad(44);
+      const azimuth = THREE.MathUtils.degToRad(36);
+      const horiz = Math.sin(polar) * dist;
+
+      desiredPos.current.set(
+        offsetX + Math.sin(azimuth) * horiz,
+        topY - peekLiftOffset + Math.cos(polar) * dist,
+        offsetZ + Math.cos(azimuth) * horiz
+      );
+    }
+
+    transitioningRef.current = true;
+    invalidate();
+  }, [
+    isDetail,
+    selectedFloorIndex,
+    cameraResetNonce,
+    sheetMode,
+    floors,
+    floorTopElevations,
+    size.width,
+    size.height,
+    invalidate,
+  ]);
+
   useFrame((state, rawDelta) => {
     const cam = state.camera;
     const delta = Math.min(rawDelta, 0.05);
-    const targetP = scrollState.progress;
 
+    if (isDetail) {
+      const controls = controlsRef.current;
+
+      if (keyLightRef.current) {
+        keyLightRef.current.position.set(10, 14, 8);
+      }
+
+      if (transitioningRef.current) {
+        if (reducedMotion) {
+          cam.position.copy(desiredPos.current);
+          if (controls) {
+            controls.target.copy(desiredTarget.current);
+            controls.update();
+          } else {
+            cam.lookAt(desiredTarget.current);
+          }
+          transitioningRef.current = false;
+        } else {
+          cam.position.set(
+            THREE.MathUtils.damp(cam.position.x, desiredPos.current.x, 7.5, delta),
+            THREE.MathUtils.damp(cam.position.y, desiredPos.current.y, 7.5, delta),
+            THREE.MathUtils.damp(cam.position.z, desiredPos.current.z, 7.5, delta)
+          );
+          if (controls) {
+            controls.target.set(
+              THREE.MathUtils.damp(controls.target.x, desiredTarget.current.x, 7.5, delta),
+              THREE.MathUtils.damp(controls.target.y, desiredTarget.current.y, 7.5, delta),
+              THREE.MathUtils.damp(controls.target.z, desiredTarget.current.z, 7.5, delta)
+            );
+            controls.update();
+          } else {
+            cam.lookAt(desiredTarget.current);
+          }
+
+          const posDiff = cam.position.distanceTo(desiredPos.current);
+          const tgtDiff = controls
+            ? controls.target.distanceTo(desiredTarget.current)
+            : 0;
+
+          if (posDiff < 0.01 && tgtDiff < 0.01) {
+            cam.position.copy(desiredPos.current);
+            controls?.target.copy(desiredTarget.current);
+            controls?.update();
+            transitioningRef.current = false;
+          } else {
+            state.invalidate();
+          }
+        }
+      }
+      return;
+    }
+
+    // Home scroll-driven camera choreography
+    const targetP = scrollState.progress;
     if (reducedMotion || !initialized.current) {
       scrollState.smoothProgress = targetP;
     } else {
@@ -114,16 +238,12 @@ export function SceneController() {
     }
 
     const p = scrollState.smoothProgress;
-
-    // Update integer chapter readout aligned with the 4 equal 100dvh chapters
     const nextChapter: 0 | 1 | 2 | 3 =
       p < 0.2 ? 0 : p < 0.52 ? 1 : p < 0.84 ? 2 : 3;
     setActiveChapter(nextChapter);
 
     sampleKeyframes(HOME_KEYFRAMES, p, desiredPos.current, desiredTarget.current);
 
-    // Pull camera back on portrait mobile and lower target slightly near the end
-    // so the full tower floats clearly above the bottom editorial CTA card
     const aspect = state.size.width / Math.max(1, state.size.height);
     if (aspect < 0.85) {
       const mobileScale = THREE.MathUtils.clamp(1.08 + (0.85 - aspect) * 1.15, 1.08, 1.62);
@@ -154,7 +274,6 @@ export function SceneController() {
 
     cam.lookAt(currentTarget.current);
 
-    // Directional monochrome sun sweeps across the tower during scroll
     if (keyLightRef.current) {
       const angle = THREE.MathUtils.lerp(0.65, 2.05, p);
       const radius = 12.5;
@@ -165,7 +284,6 @@ export function SceneController() {
       );
     }
 
-    // Keep waking frameloop="demand" only while motion has not yet settled
     const progressDiff = Math.abs(targetP - scrollState.smoothProgress);
     const posDiff = cam.position.distanceTo(desiredPos.current);
     if (progressDiff > 0.0004 || posDiff > 0.003) {
@@ -206,6 +324,27 @@ export function SceneController() {
         intensity={lighting.fillIntensity}
         color="#F0F0EC"
       />
+
+      {isDetail && (
+        <OrbitControls
+          ref={controlsRef}
+          makeDefault
+          enablePan={false}
+          enableDamping={!reducedMotion}
+          dampingFactor={0.08}
+          minDistance={3.6}
+          maxDistance={21}
+          minPolarAngle={0.25}
+          maxPolarAngle={Math.PI / 2 - 0.06}
+          onStart={() => {
+            // User always wins: cancel any automated floor-focus flight on drag/zoom
+            transitioningRef.current = false;
+          }}
+          onChange={() => {
+            invalidate();
+          }}
+        />
+      )}
     </>
   );
 }
