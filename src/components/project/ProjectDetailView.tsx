@@ -27,16 +27,11 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   }, [project.slug, setActiveProjectSlug, setRouteMode]);
 
   const hideBottomCaption = sheetMode !== "closed";
-  const isSoraGolden = project.slug === "sora-one";
 
   return (
-    <main
-      className={`pointer-events-none fixed inset-0 z-20 ${
-        isSoraGolden ? "theme-sora-golden" : ""
-      }`}
-    >
+    <main className="pointer-events-none fixed inset-0 z-20">
       {/* Side floor selector rail */}
-      <FloorRail floors={project.floors} golden={isSoraGolden} />
+      <FloorRail floors={project.floors} golden />
 
       {/* Bottom-left architectural metadata & reset control */}
       <div
@@ -44,15 +39,11 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
           hideBottomCaption ? "opacity-0 md:opacity-100" : "opacity-100"
         }`}
       >
-        <div
-          className={`pointer-events-auto ml-16 max-w-sm border border-ink p-4 backdrop-blur-sm md:ml-0 md:p-5 ${
-            isSoraGolden ? "bg-[#EBDDD0]/94 text-[#32212F]" : "bg-paper/92"
-          }`}
-        >
+        <div className="pointer-events-auto ml-16 max-w-sm border border-ink bg-[#EBDDD0]/94 p-4 text-[#32212F] backdrop-blur-sm md:ml-0 md:p-5">
           <p className="text-[14px] font-medium tracking-[0.12em] text-ink uppercase tabular-nums">
             {project.code} · {project.location}
           </p>
-          <h1 className="font-display mt-1 text-[38px] leading-none text-ink md:text-[46px]">
+          <h1 className="font-display mt-1 text-[34px] leading-none text-ink md:text-[42px]">
             {project.name}
           </h1>
           <p className="mt-2 text-[14px] text-ink-strong tabular-nums">
@@ -64,11 +55,7 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
               <button
                 type="button"
                 onClick={resetBuildingView}
-                className={`min-h-[40px] cursor-pointer px-4 text-[14px] font-semibold transition-colors ${
-                  isSoraGolden
-                    ? "sora-cta-apricot"
-                    : "border border-ink bg-ink text-white hover:bg-white hover:text-ink"
-                }`}
+                className="sora-cta-apricot min-h-[40px] cursor-pointer px-4 text-[14px] font-semibold transition-colors"
               >
                 Full building
               </button>
@@ -82,7 +69,7 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
       </div>
 
       {/* Responsive unit drawer (desktop) / two-state bottom sheet (mobile) */}
-      <UnitDrawer floors={project.floors} golden={isSoraGolden} />
+      <UnitDrawer floors={project.floors} golden />
     </main>
   );
 }

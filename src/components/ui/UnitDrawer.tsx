@@ -21,7 +21,7 @@ function StatusLegend() {
   return (
     <div
       aria-label="Unit status legend"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-hairline-strong bg-white px-4 py-2.5 text-[14px] font-medium text-ink md:px-5"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-hairline-strong bg-[#F5EBE1] px-4 py-2.5 text-[14px] font-medium text-ink md:px-5"
     >
       <span className="inline-flex items-center gap-1.5">
         <StatusSwatch status="Available" />
@@ -103,7 +103,7 @@ export function UnitDrawer({ floors, golden = false }: UnitDrawerProps) {
                 ? golden
                   ? "bg-[#F5EBE1] ring-2 ring-inset ring-[#32212F] border-l-4 border-l-[#F0A875]"
                   : "bg-white ring-2 ring-inset ring-ink"
-                : "bg-paper hover:bg-white/80"
+                : "bg-paper hover:bg-[#F5EBE1]/80"
             }`}
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -182,7 +182,7 @@ export function UnitDrawer({ floors, golden = false }: UnitDrawerProps) {
               <button
                 type="button"
                 onClick={resetBuildingView}
-                className="min-h-[40px] cursor-pointer border border-ink bg-white px-3 text-[14px] font-medium text-ink transition-colors hover:bg-ink hover:text-white"
+                className="min-h-[40px] cursor-pointer border border-ink bg-[#F5EBE1] px-3 text-[14px] font-medium text-ink transition-colors hover:bg-ink hover:text-[#EBDDD0]"
               >
                 Close
               </button>
@@ -194,7 +194,7 @@ export function UnitDrawer({ floors, golden = false }: UnitDrawerProps) {
               {renderUnits(activeFloor.units)}
             </div>
 
-            <div className="border-t border-ink bg-white px-5 py-3 text-[14px] text-ink">
+            <div className="border-t border-ink bg-[#F5EBE1] px-5 py-3 text-[14px] text-ink">
               Select a unit to highlight its location and inspect its floorplan.
             </div>
           </motion.aside>
@@ -245,7 +245,7 @@ export function UnitDrawer({ floors, golden = false }: UnitDrawerProps) {
                   <button
                     type="button"
                     onClick={handleToggleSheet}
-                    className="min-h-[40px] cursor-pointer border border-ink bg-white px-3 text-[14px] font-medium text-ink"
+                    className="min-h-[40px] cursor-pointer border border-ink bg-[#F5EBE1] px-3 text-[14px] font-medium text-ink"
                   >
                     {sheetMode === "expanded" ? "Peek" : "Expand"}
                   </button>
@@ -253,7 +253,7 @@ export function UnitDrawer({ floors, golden = false }: UnitDrawerProps) {
                     type="button"
                     onClick={resetBuildingView}
                     aria-label="Close floor sheet"
-                    className="min-h-[40px] cursor-pointer border border-ink bg-ink px-3 text-[14px] font-medium text-white"
+                    className="min-h-[40px] cursor-pointer border border-ink bg-ink px-3 text-[14px] font-medium text-[#EBDDD0]"
                   >
                     Close
                   </button>

@@ -44,7 +44,7 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
               {projects.length === 1 ? "Residence" : "Residences"}
             </p>
           </div>
-          <h1 className="font-display mt-0.5 text-[30px] leading-[0.95] text-ink md:mt-2 md:text-[clamp(2.75rem,5.5vw,4.5rem)]">
+          <h1 className="font-display mt-0.5 text-[28px] leading-[1.0] text-ink md:mt-2 md:text-[clamp(2.25rem,4vw,3.35rem)]">
             Selected developments.
           </h1>
           <p className="mt-2 hidden text-[14px] leading-relaxed text-ink-strong md:block md:mt-3">
@@ -67,7 +67,7 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
                     aria-pressed={selected}
                     className={`flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left transition-colors md:gap-4 md:py-4 ${
                       selected
-                        ? "bg-ink text-white"
+                        ? "bg-apricot text-ink"
                         : "bg-transparent text-ink hover:bg-white"
                     }`}
                   >
@@ -109,7 +109,7 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href={`/projects/${activeProject.slug}`}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center border border-ink bg-ink px-6 text-[14px] font-medium text-white transition-colors hover:bg-white hover:text-ink md:w-auto"
+                  className="sora-cta-apricot inline-flex min-h-[44px] w-full items-center justify-center px-6 text-[14px] font-semibold transition-colors md:w-auto"
                 >
                   View project
                 </Link>

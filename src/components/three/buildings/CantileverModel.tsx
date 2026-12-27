@@ -4,8 +4,20 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { cantileverProject } from "@/data/projects/cantilever";
+import {
+  createAsphaltPbr,
+  createContactShadowTexture,
+  createLimestonePbr,
+  createPaverPbr,
+  createWarmGlowTexture,
+} from "@/lib/proceduralTextures";
 import { useSceneStore } from "@/store/useSceneStore";
 import type { Floor, UnitStatus } from "@/data/types";
+
+function hash01(seed: number): number {
+  const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
 
 function createHatchTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -15,10 +27,10 @@ function createHatchTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  ctx.fillStyle = "#FFFFFF";
+  ctx.fillStyle = "#F5EBE1";
   ctx.fillRect(0, 0, 64, 64);
 
-  ctx.strokeStyle = "#0A0A0A";
+  ctx.strokeStyle = "#32212F";
   ctx.lineWidth = 6;
   for (let i = -64; i <= 128; i += 16) {
     ctx.beginPath();
@@ -83,35 +95,49 @@ function isTapGesture(down: PointerDownMeta | null, e: ThreeEvent<PointerEvent>)
 }
 
 function getUnitColor(status: UnitStatus): string {
-  if (status === "Available") return "#FFFFFF";
-  if (status === "Reserved") return "#FFFFFF";
-  return "#E2E2DC";
+  if (status === "Available") return "#F5EBE1";
+  if (status === "Reserved") return "#F5EBE1";
+  return "#CBB8AC";
 }
 
 const _obj = new THREE.Object3D();
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
 const TREES = [
-  { x: -4.2, z: 2.8, h: 0.9, r: 0.32, rot: 0.4 },
-  { x: -4.75, z: -2.0, h: 0.78, r: 0.28, rot: 1.8 },
-  { x: 4.5, z: 2.5, h: 0.85, r: 0.3, rot: 2.5 },
-  { x: 4.85, z: -2.2, h: 0.96, r: 0.34, rot: 1.1 },
-  { x: -1.8, z: -3.2, h: 0.74, r: 0.26, rot: 0.7 },
+  { x: -5.4, z: 3.1, h: 0.9, r: 0.32, rot: 0.4 },
+  { x: -5.2, z: -2.6, h: 0.82, r: 0.29, rot: 1.8 },
+  { x: 5.2, z: 3.0, h: 0.86, r: 0.3, rot: 2.5 },
+  { x: 5.6, z: -2.8, h: 0.96, r: 0.34, rot: 1.1 },
+  { x: -2.2, z: -3.8, h: 0.78, r: 0.27, rot: 0.7 },
 ];
 
 const PEOPLE = [
-  { x: -0.65, z: 2.35, h: 0.2 },
-  { x: -0.45, z: 2.45, h: 0.19 },
-  { x: 0.72, z: 2.3, h: 0.21 },
-  { x: 1.65, z: 2.65, h: 0.2 },
-  { x: -2.35, z: 1.95, h: 0.2 },
+  { x: -0.65, z: 2.85, h: 0.2 },
+  { x: -0.45, z: 2.95, h: 0.19 },
+  { x: 0.72, z: 2.78, h: 0.21 },
+  { x: 1.85, z: 3.2, h: 0.2 },
+  { x: -2.55, z: 2.95, h: 0.2 },
+];
+
+const RIDGE_LAMPS = [
+  { x: -6.2, z: 3.7, armDirZ: 1 },
+  { x: -2.0, z: 3.7, armDirZ: 1 },
+  { x: 2.2, z: 3.7, armDirZ: 1 },
+  { x: 6.4, z: 3.7, armDirZ: 1 },
+];
+
+const RIDGE_CARS = [
+  { x: -4.2, z: 5.0, dir: 1 as const, color: "#EBDDD0" },
+  { x: 4.1, z: 6.3, dir: -1 as const, color: "#432F3F" },
 ];
 
 /**
- * Bespoke architectural model for Sora Two — Cantilever.
- * Distinct shifted horizontal bars with charcoal fascia soffits, horizontal
- * brise-soleil louvers, structural pilotis, and dramatic sharp shadows.
- * Shares exact cutaway, unit status, and drag-vs-tap contract with Sora One.
+ * Sora Two — Cantilever in the unified Plum / Cream / Apricot twilight-ridge aesthetic:
+ * - Procedural cream limestone bars with deep plum-charcoal cantilevered soffits
+ * - Vertical stair/elevator structural core linking every shifted bar
+ * - Subtle unevenly lit warm apricot windows & horizontal brise-soleil louvers
+ * - Distinct ridge arrival boulevard with PBR asphalt, sidewalk, warm street lamps & cars
+ * - Sharp long raking shadows across the warm-taupe full-bleed ground
  */
 export function CantileverModel() {
   const { invalidate } = useThree();
@@ -130,10 +156,10 @@ export function CantileverModel() {
 
   const floorRefs = useRef<FloorRuntime[]>([]);
   const coreGroupRef = useRef<THREE.Group | null>(null);
-  const coreMainRef = useRef<THREE.Mesh | null>(null);
   const pointerDownRef = useRef<PointerDownMeta | null>(null);
 
   const glazingRef = useRef<THREE.InstancedMesh | null>(null);
+  const litPaneRef = useRef<THREE.InstancedMesh | null>(null);
   const darkTrimRef = useRef<THREE.InstancedMesh | null>(null);
   const louverRef = useRef<THREE.InstancedMesh | null>(null);
   const railRef = useRef<THREE.InstancedMesh | null>(null);
@@ -141,6 +167,15 @@ export function CantileverModel() {
   const treeCrownRef = useRef<THREE.InstancedMesh | null>(null);
   const personBodyRef = useRef<THREE.InstancedMesh | null>(null);
   const personHeadRef = useRef<THREE.InstancedMesh | null>(null);
+  const poleRef = useRef<THREE.InstancedMesh | null>(null);
+  const lampHeadRef = useRef<THREE.InstancedMesh | null>(null);
+  const glowRef = useRef<THREE.InstancedMesh | null>(null);
+  const carBodyRef = useRef<THREE.InstancedMesh | null>(null);
+  const carCabinRef = useRef<THREE.InstancedMesh | null>(null);
+  const carHeadRef = useRef<THREE.InstancedMesh | null>(null);
+  const carTailRef = useRef<THREE.InstancedMesh | null>(null);
+  const markingRef = useRef<THREE.InstancedMesh | null>(null);
+  const contactRef = useRef<THREE.InstancedMesh | null>(null);
 
   const { lighting, floors, contextMasses } = cantileverProject;
   const isDetail = routeMode === "project-detail";
@@ -149,9 +184,16 @@ export function CantileverModel() {
     floorSpecs,
     unitBoxGeo,
     unitEdgeGeo,
+    planeGeo,
     hatchTexture,
+    limestone,
+    asphalt,
+    paver,
+    warmGlow,
+    contactTex,
     glazing,
     glazingColors,
+    litPanes,
     darkTrims,
     louvers,
     rails,
@@ -160,13 +202,22 @@ export function CantileverModel() {
     bodyGeo,
     headGeo,
     ctxWindowGeo,
+    markings,
+    decals,
   } = useMemo(() => {
     const box = new THREE.BoxGeometry(1, 1, 1);
     const edges = new THREE.EdgesGeometry(box);
+    const plane = new THREE.PlaneGeometry(1, 1);
     const trunk = new THREE.CylinderGeometry(0.022, 0.032, 1, 6);
     const crown = new THREE.IcosahedronGeometry(1, 0);
     const body = new THREE.CylinderGeometry(0.024, 0.028, 1, 6);
     const head = new THREE.SphereGeometry(0.024, 6, 5);
+
+    const stone = createLimestonePbr(2, 1);
+    const asp = createAsphaltPbr(8, 1.5);
+    const pav = createPaverPbr(10, 2);
+    const glow = createWarmGlowTexture();
+    const contact = createContactShadowTexture();
 
     const specs: FloorSpec[] = [];
     let cursorY = 0;
@@ -188,10 +239,11 @@ export function CantileverModel() {
 
     const gList: InstanceMeta[] = [];
     const gCols: THREE.Color[] = [];
+    const litList: InstanceMeta[] = [];
     const dList: InstanceMeta[] = [];
     const lList: InstanceMeta[] = [];
     const rList: InstanceMeta[] = [];
-    const glassShades = ["#696F75", "#7C8288", "#585E64", "#8D939A"];
+    const glassShades = ["#4A3A47", "#594654", "#3E2F3B", "#634E5D"];
     let seed = 0;
 
     for (const s of specs) {
@@ -199,11 +251,9 @@ export function CantileverModel() {
       const gInset = isPodium ? 0.18 : 0.12;
       const gW = width - gInset * 2;
       const gD = depth - gInset * 2;
-      // Full floor-to-slab glazing height so stacked bars connect solidly with ZERO floating air gap
       const gH = height * (isPodium ? 0.88 : 0.8);
       const bandD = 0.04;
 
-      // Perimeter glazing bands centered between slab bottom and slab top
       const bands: Array<[number, number, number, number]> = [
         [0, gD / 2 - bandD / 2, gW, bandD],
         [0, -gD / 2 + bandD / 2, gW, bandD],
@@ -211,21 +261,33 @@ export function CantileverModel() {
         [-gW / 2 + bandD / 2, 0, bandD, gD],
       ];
       for (const [lx, lz, sx, sz] of bands) {
-        gList.push({
-          floorIndex: index,
-          lx,
-          ly: -height * 0.06,
-          lz,
-          sx,
-          sy: gH,
-          sz,
-          hideOnSelected: true,
-        });
+        gList.push({ floorIndex: index, lx, ly: -height * 0.06, lz, sx, sy: gH, sz, hideOnSelected: true });
         gCols.push(new THREE.Color(glassShades[seed % glassShades.length]));
         seed += 1;
       }
 
-      // Inner dark core backing (fills floor-to-slab solidly so overhangs cast crisp shadows)
+      // Subtle unevenly lit warm apricot window bays
+      const baysX = isPodium ? 4 : 6;
+      const bayW = gW / baysX;
+      const litProb = isPodium ? 0.5 : isCrown ? 0.55 : 0.3;
+      for (let b = 0; b < baysX; b++) {
+        const bx = -gW / 2 + bayW * (b + 0.5);
+        for (const sz of [-1, 1]) {
+          if (hash01(index * 23 + b * 11 + (sz > 0 ? 2 : 7)) < litProb) {
+            litList.push({
+              floorIndex: index,
+              lx: bx,
+              ly: -height * 0.06,
+              lz: sz * (gD / 2 + 0.002),
+              sx: bayW - 0.1,
+              sy: gH - 0.06,
+              sz: 0.015,
+              hideOnSelected: true,
+            });
+          }
+        }
+      }
+
       dList.push({
         floorIndex: index,
         lx: 0,
@@ -237,7 +299,6 @@ export function CantileverModel() {
         hideOnSelected: true,
       });
 
-      // Signature dark charcoal cantilevered fascia soffit rim sitting flush under every slab
       if (!isPodium) {
         dList.push({
           floorIndex: index,
@@ -249,62 +310,17 @@ export function CantileverModel() {
           sz: depth * 0.996,
           hideOnSelected: true,
         });
-      }
 
-      // Signature horizontal brise-soleil louver blades on all long sides (opposite of Sora One!)
-      if (!isPodium) {
-        const louverRows = 2;
-        for (let r = 0; r < louverRows; r++) {
+        for (let r = 0; r < 2; r++) {
           const ly = -gH * 0.22 + r * (gH * 0.44);
-          // Front / Back horizontal blades
           lList.push(
-            {
-              floorIndex: index,
-              lx: 0,
-              ly,
-              lz: depth / 2 + 0.025,
-              sx: width - 0.16,
-              sy: 0.028,
-              sz: 0.12,
-              hideOnSelected: true,
-            },
-            {
-              floorIndex: index,
-              lx: 0,
-              ly,
-              lz: -depth / 2 - 0.025,
-              sx: width - 0.16,
-              sy: 0.028,
-              sz: 0.12,
-              hideOnSelected: true,
-            }
-          );
-          // Side horizontal blades
-          lList.push(
-            {
-              floorIndex: index,
-              lx: width / 2 + 0.025,
-              ly,
-              lz: 0,
-              sx: 0.12,
-              sy: 0.028,
-              sz: depth - 0.16,
-              hideOnSelected: true,
-            },
-            {
-              floorIndex: index,
-              lx: -width / 2 - 0.025,
-              ly,
-              lz: 0,
-              sx: 0.12,
-              sy: 0.028,
-              sz: depth - 0.16,
-              hideOnSelected: true,
-            }
+            { floorIndex: index, lx: 0, ly, lz: depth / 2 + 0.025, sx: width - 0.16, sy: 0.028, sz: 0.12, hideOnSelected: true },
+            { floorIndex: index, lx: 0, ly, lz: -depth / 2 - 0.025, sx: width - 0.16, sy: 0.028, sz: 0.12, hideOnSelected: true },
+            { floorIndex: index, lx: width / 2 + 0.025, ly, lz: 0, sx: 0.12, sy: 0.028, sz: depth - 0.16, hideOnSelected: true },
+            { floorIndex: index, lx: -width / 2 - 0.025, ly, lz: 0, sx: 0.12, sy: 0.028, sz: depth - 0.16, hideOnSelected: true }
           );
         }
 
-        // Sleek frosted glass terrace balustrades sitting flush on the top edge of cantilevered slabs
         rList.push({
           floorIndex: index,
           lx: 0,
@@ -317,98 +333,31 @@ export function CantileverModel() {
         });
       }
 
-      // Ground anchor vertical fins & entrance canopy overhang
       if (isPodium) {
-        dList.push({
-          floorIndex: index,
-          lx: 0,
-          ly: height * 0.34,
-          lz: depth / 2 + 0.45,
-          sx: 2.5,
-          sy: 0.075,
-          sz: 0.9,
-          hideOnSelected: true,
-        });
+        dList.push({ floorIndex: index, lx: 0, ly: height * 0.34, lz: depth / 2 + 0.45, sx: 2.5, sy: 0.075, sz: 0.9, hideOnSelected: true });
         for (const cx of [-1.05, 1.05]) {
-          dList.push({
-            floorIndex: index,
-            lx: cx,
-            ly: -0.05,
-            lz: depth / 2 + 0.72,
-            sx: 0.065,
-            sy: height * 0.88,
-            sz: 0.065,
-            hideOnSelected: true,
-          });
+          dList.push({ floorIndex: index, lx: cx, ly: -0.05, lz: depth / 2 + 0.72, sx: 0.065, sy: height * 0.88, sz: 0.065, hideOnSelected: true });
         }
       }
 
-      // Slender engineered pilotis supporting the deep West overhang (L2) down flush to y = 0
       if (index === 1) {
         dList.push(
-          {
-            floorIndex: index,
-            lx: -width / 2 + 0.25,
-            ly: -height * 1.04,
-            lz: depth / 2 - 0.25,
-            sx: 0.11,
-            sy: 0.68,
-            sz: 0.11,
-            hideOnSelected: false,
-          },
-          {
-            floorIndex: index,
-            lx: -width / 2 + 0.25,
-            ly: -height * 1.04,
-            lz: -depth / 2 + 0.25,
-            sx: 0.11,
-            sy: 0.68,
-            sz: 0.11,
-            hideOnSelected: false,
-          }
+          { floorIndex: index, lx: -width / 2 + 0.25, ly: -height * 1.04, lz: depth / 2 - 0.25, sx: 0.11, sy: 0.68, sz: 0.11, hideOnSelected: false },
+          { floorIndex: index, lx: -width / 2 + 0.25, ly: -height * 1.04, lz: -depth / 2 + 0.25, sx: 0.11, sy: 0.68, sz: 0.11, hideOnSelected: false }
         );
       }
 
-      // Dramatic cantilevered blade roof canopy anchored cleanly onto Crown (L9)
       if (isCrown) {
-        lList.push({
-          floorIndex: index,
-          lx: -0.45,
-          ly: height * 0.63,
-          lz: 0,
-          sx: width + 1.55,
-          sy: 0.08,
-          sz: depth + 0.55,
-          hideOnSelected: true,
-        });
-        dList.push({
-          floorIndex: index,
-          lx: -0.45,
-          ly: height * 0.58,
-          lz: 0,
-          sx: width + 1.5,
-          sy: 0.04,
-          sz: depth + 0.5,
-          hideOnSelected: true,
-        });
+        lList.push({ floorIndex: index, lx: -0.45, ly: height * 0.63, lz: 0, sx: width + 1.55, sy: 0.08, sz: depth + 0.55, hideOnSelected: true });
+        dList.push({ floorIndex: index, lx: -0.45, ly: height * 0.58, lz: 0, sx: width + 1.5, sy: 0.04, sz: depth + 0.5, hideOnSelected: true });
         for (const px of [-width / 2 + 0.22, width / 2 - 0.22]) {
           for (const pz of [-depth / 2 + 0.22, depth / 2 - 0.22]) {
-            dList.push({
-              floorIndex: index,
-              lx: px,
-              ly: height * 0.51,
-              lz: pz,
-              sx: 0.085,
-              sy: 0.18,
-              sz: 0.085,
-              hideOnSelected: true,
-            });
+            dList.push({ floorIndex: index, lx: px, ly: height * 0.51, lz: pz, sx: 0.085, sy: 0.18, sz: 0.085, hideOnSelected: true });
           }
         }
       }
     }
 
-    // Quiet horizontal lines on background context buildings
     const linePos: number[] = [];
     for (const ctx of contextMasses) {
       const [cx, , cz] = ctx.position;
@@ -427,13 +376,33 @@ export function CantileverModel() {
     const winGeo = new THREE.BufferGeometry();
     winGeo.setAttribute("position", new THREE.Float32BufferAttribute(linePos, 3));
 
+    // Ridge avenue markings (clean dashed divider, no crosswalk)
+    const marks: Array<{ x: number; z: number; sx: number; sz: number }> = [
+      { x: 0, z: 4.1, sx: 28, sz: 0.06 },
+      { x: 0, z: 7.2, sx: 28, sz: 0.06 },
+    ];
+    for (let x = -12; x <= 12; x += 2.0) {
+      marks.push({ x, z: 5.65, sx: 1.0, sz: 0.06 });
+    }
+
+    const dSpots: Array<{ x: number; z: number; sx: number; sz: number }> = [];
+    for (const c of RIDGE_CARS) dSpots.push({ x: c.x, z: c.z, sx: 1.55, sz: 0.82 });
+    for (const t of TREES) dSpots.push({ x: t.x, z: t.z, sx: t.r * 2.4, sz: t.r * 2.4 });
+
     return {
       floorSpecs: specs,
       unitBoxGeo: box,
       unitEdgeGeo: edges,
+      planeGeo: plane,
       hatchTexture: createHatchTexture(),
+      limestone: stone,
+      asphalt: asp,
+      paver: pav,
+      warmGlow: glow,
+      contactTex: contact,
       glazing: gList,
       glazingColors: gCols,
+      litPanes: litList,
       darkTrims: dList,
       louvers: lList,
       rails: rList,
@@ -442,6 +411,8 @@ export function CantileverModel() {
       bodyGeo: body,
       headGeo: head,
       ctxWindowGeo: winGeo,
+      markings: marks,
+      decals: dSpots,
     };
   }, [floors, contextMasses]);
 
@@ -454,19 +425,103 @@ export function CantileverModel() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [glazingColors]);
 
-  // Populate static entourage instances once
   useEffect(() => {
+    if (markingRef.current) {
+      for (let i = 0; i < markings.length; i++) {
+        const m = markings[i];
+        _obj.position.set(m.x, 0.032, m.z);
+        _obj.rotation.set(0, 0, 0);
+        _obj.scale.set(m.sx, 0.008, m.sz);
+        _obj.updateMatrix();
+        markingRef.current.setMatrixAt(i, _obj.matrix);
+      }
+      markingRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (poleRef.current && lampHeadRef.current && glowRef.current) {
+      for (let i = 0; i < RIDGE_LAMPS.length; i++) {
+        const l = RIDGE_LAMPS[i];
+        const poleH = 1.1;
+        _obj.position.set(l.x, 0.09 + poleH / 2, l.z);
+        _obj.rotation.set(0, 0, 0);
+        _obj.scale.set(0.038, poleH, 0.038);
+        _obj.updateMatrix();
+        poleRef.current.setMatrixAt(i * 2, _obj.matrix);
+        _obj.position.set(l.x, 0.09 + poleH - 0.03, l.z + l.armDirZ * 0.14);
+        _obj.scale.set(0.028, 0.028, 0.3);
+        _obj.updateMatrix();
+        poleRef.current.setMatrixAt(i * 2 + 1, _obj.matrix);
+
+        _obj.position.set(l.x, 0.09 + poleH - 0.055, l.z + l.armDirZ * 0.25);
+        _obj.scale.set(0.15, 0.05, 0.11);
+        _obj.updateMatrix();
+        lampHeadRef.current.setMatrixAt(i, _obj.matrix);
+
+        _obj.position.set(l.x, 0.036, l.z + l.armDirZ * 0.38);
+        _obj.rotation.set(-Math.PI / 2, 0, 0);
+        _obj.scale.set(2.0, 2.0, 1);
+        _obj.updateMatrix();
+        glowRef.current.setMatrixAt(i, _obj.matrix);
+      }
+      poleRef.current.instanceMatrix.needsUpdate = true;
+      lampHeadRef.current.instanceMatrix.needsUpdate = true;
+      glowRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (carBodyRef.current && carCabinRef.current && carHeadRef.current && carTailRef.current) {
+      for (let i = 0; i < RIDGE_CARS.length; i++) {
+        const c = RIDGE_CARS[i];
+        _obj.rotation.set(0, 0, 0);
+        _obj.position.set(c.x, 0.145, c.z);
+        _obj.scale.set(1.18, 0.18, 0.56);
+        _obj.updateMatrix();
+        carBodyRef.current.setMatrixAt(i, _obj.matrix);
+        carBodyRef.current.setColorAt(i, new THREE.Color(c.color));
+        _obj.position.set(c.x - c.dir * 0.06, 0.285, c.z);
+        _obj.scale.set(0.64, 0.14, 0.48);
+        _obj.updateMatrix();
+        carCabinRef.current.setMatrixAt(i, _obj.matrix);
+        for (let side = 0; side < 2; side++) {
+          const zOff = side === 0 ? -0.17 : 0.17;
+          _obj.position.set(c.x + c.dir * 0.595, 0.145, c.z + zOff);
+          _obj.scale.set(0.03, 0.055, 0.1);
+          _obj.updateMatrix();
+          carHeadRef.current.setMatrixAt(i * 2 + side, _obj.matrix);
+          _obj.position.set(c.x - c.dir * 0.595, 0.15, c.z + zOff);
+          _obj.scale.set(0.03, 0.045, 0.11);
+          _obj.updateMatrix();
+          carTailRef.current.setMatrixAt(i * 2 + side, _obj.matrix);
+        }
+      }
+      carBodyRef.current.instanceMatrix.needsUpdate = true;
+      if (carBodyRef.current.instanceColor) carBodyRef.current.instanceColor.needsUpdate = true;
+      carCabinRef.current.instanceMatrix.needsUpdate = true;
+      carHeadRef.current.instanceMatrix.needsUpdate = true;
+      carTailRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (contactRef.current) {
+      for (let i = 0; i < decals.length; i++) {
+        const d = decals[i];
+        _obj.position.set(d.x, d.z > 4.0 && d.z < 7.3 ? 0.031 : 0.095, d.z);
+        _obj.rotation.set(-Math.PI / 2, 0, 0);
+        _obj.scale.set(d.sx, d.sz, 1);
+        _obj.updateMatrix();
+        contactRef.current.setMatrixAt(i, _obj.matrix);
+      }
+      contactRef.current.instanceMatrix.needsUpdate = true;
+    }
+
     if (treeTrunkRef.current && treeCrownRef.current) {
       for (let i = 0; i < TREES.length; i++) {
         const t = TREES[i];
-        const trunkH = t.h * 0.48;
-        _obj.position.set(t.x, trunkH / 2, t.z);
+        const th = t.h * 0.48;
+        _obj.position.set(t.x, th / 2, t.z);
         _obj.rotation.set(0, t.rot, 0);
-        _obj.scale.set(1, trunkH, 1);
+        _obj.scale.set(1, th, 1);
         _obj.updateMatrix();
         treeTrunkRef.current.setMatrixAt(i, _obj.matrix);
-
-        _obj.position.set(t.x, trunkH + t.r * 0.8, t.z);
+        _obj.position.set(t.x, th + t.r * 0.8, t.z);
         _obj.rotation.set(0.18, t.rot, 0.12);
         _obj.scale.set(t.r * 1.05, t.r * 1.15, t.r * 0.96);
         _obj.updateMatrix();
@@ -480,13 +535,12 @@ export function CantileverModel() {
       for (let i = 0; i < PEOPLE.length; i++) {
         const p = PEOPLE[i];
         const torsoH = p.h * 0.78;
-        _obj.position.set(p.x, torsoH / 2, p.z);
+        _obj.position.set(p.x, 0.09 + torsoH / 2, p.z);
         _obj.rotation.set(0, 0, 0);
         _obj.scale.set(1, torsoH, 1);
         _obj.updateMatrix();
         personBodyRef.current.setMatrixAt(i, _obj.matrix);
-
-        _obj.position.set(p.x, torsoH + 0.028, p.z);
+        _obj.position.set(p.x, 0.09 + torsoH + 0.028, p.z);
         _obj.scale.setScalar(1);
         _obj.updateMatrix();
         personHeadRef.current.setMatrixAt(i, _obj.matrix);
@@ -494,31 +548,33 @@ export function CantileverModel() {
       personBodyRef.current.instanceMatrix.needsUpdate = true;
       personHeadRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, []);
+  }, [markings, decals]);
 
   useEffect(() => {
     return () => {
       unitBoxGeo.dispose();
       unitEdgeGeo.dispose();
+      planeGeo.dispose();
       hatchTexture?.dispose();
+      limestone.dispose();
+      asphalt.dispose();
+      paver.dispose();
+      warmGlow.dispose();
+      contactTex.dispose();
       trunkGeo.dispose();
       crownGeo.dispose();
       bodyGeo.dispose();
       headGeo.dispose();
       ctxWindowGeo.dispose();
     };
-  }, [unitBoxGeo, unitEdgeGeo, hatchTexture, trunkGeo, crownGeo, bodyGeo, headGeo, ctxWindowGeo]);
+  }, [
+    unitBoxGeo, unitEdgeGeo, planeGeo, hatchTexture, limestone, asphalt, paver,
+    warmGlow, contactTex, trunkGeo, crownGeo, bodyGeo, headGeo, ctxWindowGeo,
+  ]);
 
   useEffect(() => {
     invalidate();
-  }, [
-    isDetail,
-    selectedFloorIndex,
-    hoveredFloorIndex,
-    selectedUnitId,
-    hoveredUnitId,
-    invalidate,
-  ]);
+  }, [isDetail, selectedFloorIndex, hoveredFloorIndex, selectedUnitId, hoveredUnitId, invalidate]);
 
   useEffect(() => {
     const canvas = document.querySelector("canvas");
@@ -564,10 +620,7 @@ export function CantileverModel() {
         runtime.opacity = THREE.MathUtils.damp(runtime.opacity, targetOpacity, 14, delta);
       }
 
-      if (
-        Math.abs(runtime.lift - targetLift) > 0.004 ||
-        Math.abs(runtime.opacity - targetOpacity) > 0.006
-      ) {
+      if (Math.abs(runtime.lift - targetLift) > 0.004 || Math.abs(runtime.opacity - targetOpacity) > 0.006) {
         needsMoreFrames = true;
       }
 
@@ -580,7 +633,6 @@ export function CantileverModel() {
       }
 
       runtime.group.visible = true;
-      // Thicker solid slab band (0.24) so every cantilevered bar seats cleanly on the level beneath
       const slabH = isSelected ? spec.height * 0.56 : spec.height * 0.24;
       const storyCenterY = spec.baseY + spec.height / 2 + runtime.lift;
       const slabCenterY = isSelected
@@ -604,17 +656,11 @@ export function CantileverModel() {
         runtime.meshMat.opacity = runtime.opacity;
         runtime.meshMat.depthWrite = !isAbove;
         runtime.meshMat.color.set(
-          isSelected
-            ? "#EFEFEA"
-            : isHovered && !isAbove
-            ? "#CFCFC9"
-            : spec.isPodium
-            ? "#DADAD4"
-            : lighting.massColor
+          isSelected ? "#F5EBE1" : isHovered && !isAbove ? "#E2C6AF" : "#FFFFFF"
         );
       }
       if (runtime.edgeMat) {
-        runtime.edgeMat.opacity = isSelected ? 0.95 : isAbove ? 0.12 : isHovered ? 0.85 : 0.44;
+        runtime.edgeMat.opacity = isSelected ? 0.95 : isAbove ? 0.12 : isHovered ? 0.85 : 0.42;
       }
     }
 
@@ -627,11 +673,7 @@ export function CantileverModel() {
           mesh.setMatrixAt(i, _zero);
           continue;
         }
-        _obj.position.set(
-          spec.offsetX + item.lx,
-          centerYs[item.floorIndex] + item.ly,
-          spec.offsetZ + item.lz
-        );
+        _obj.position.set(spec.offsetX + item.lx, centerYs[item.floorIndex] + item.ly, spec.offsetZ + item.lz);
         _obj.rotation.set(0, 0, 0);
         _obj.scale.set(item.sx, item.sy, item.sz);
         _obj.updateMatrix();
@@ -641,12 +683,12 @@ export function CantileverModel() {
     };
 
     syncInstances(glazingRef.current, glazing);
+    syncInstances(litPaneRef.current, litPanes);
     syncInstances(darkTrimRef.current, darkTrims);
     syncInstances(louverRef.current, louvers);
     syncInstances(railRef.current, rails);
 
-    // Vertical structural core (stairs & elevator shaft) tying every shifted cantilevered bar together
-    if (coreGroupRef.current && coreMainRef.current) {
+    if (coreGroupRef.current) {
       const coreH =
         isDetail && selectedFloorIndex !== null
           ? Math.max(0.01, maxVisibleTop - 0.02)
@@ -680,7 +722,6 @@ export function CantileverModel() {
 
   return (
     <group name="sora-two-cantilever">
-      {/* Floor slabs + full-story invisible pick proxies */}
       {floorSpecs.map((spec, idx) => {
         const isAbove = isDetail && selectedFloorIndex !== null && idx > selectedFloorIndex;
         return (
@@ -716,8 +757,12 @@ export function CantileverModel() {
                 ref={(mat) => {
                   if (floorRefs.current[idx]) floorRefs.current[idx].meshMat = mat;
                 }}
-                color={lighting.massColor}
-                roughness={0.86}
+                color="#FFFFFF"
+                map={limestone.map}
+                normalMap={limestone.normalMap}
+                normalScale={new THREE.Vector2(0.45, 0.45)}
+                roughnessMap={limestone.roughnessMap}
+                roughness={1}
                 metalness={0}
               />
             </mesh>
@@ -746,89 +791,48 @@ export function CantileverModel() {
                 }}
                 color={lighting.edgeColor}
                 transparent
-                opacity={0.44}
+                opacity={0.42}
               />
             </lineSegments>
           </group>
         );
       })}
 
-      {/* Bold vertical structural core (stairs & elevator shaft) anchoring all shifted bars */}
+      {/* Vertical structural core linking all shifted cantilevered bars */}
       <group ref={coreGroupRef} name="cantilever-structural-core">
-        <mesh ref={coreMainRef} geometry={unitBoxGeo} scale={[1.38, 1, 1.32]} castShadow receiveShadow>
-          <meshStandardMaterial color={lighting.coreColor} roughness={0.86} metalness={0.04} />
+        <mesh geometry={unitBoxGeo} scale={[1.38, 1, 1.32]} castShadow receiveShadow>
+          <meshStandardMaterial color="#32212F" roughness={0.84} metalness={0.05} />
         </mesh>
-        {/* Recessed crisp vertical reveal/shaft edge framing */}
         <lineSegments geometry={unitEdgeGeo} scale={[1.38, 1, 1.32]}>
-          <lineBasicMaterial color="#0D0D0C" transparent opacity={0.62} />
+          <lineBasicMaterial color="#1D121C" transparent opacity={0.62} />
         </lineSegments>
-        {/* Secondary stair-tower concrete fin visibly stitching the front-west junction */}
         <mesh geometry={unitBoxGeo} position={[-0.74, 0, 0.25]} scale={[0.24, 1, 1.05]} castShadow receiveShadow>
-          <meshStandardMaterial color="#4D4D49" roughness={0.84} metalness={0} />
+          <meshStandardMaterial color="#463241" roughness={0.84} metalness={0} />
         </mesh>
-        <lineSegments geometry={unitEdgeGeo} position={[-0.74, 0, 0.25]} scale={[0.24, 1, 1.05]}>
-          <lineBasicMaterial color="#0D0D0C" transparent opacity={0.5} />
-        </lineSegments>
       </group>
 
-      {/* Instanced glazing, dark charcoal fascia/pilotis, horizontal louvers & balustrades */}
-      <instancedMesh
-        ref={glazingRef}
-        args={[unitBoxGeo, undefined, glazing.length]}
-        frustumCulled={false}
-        raycast={() => null}
-      >
-        <meshStandardMaterial
-          color="#FFFFFF"
-          roughness={0.18}
-          metalness={0.34}
-          envMapIntensity={1.45}
-        />
+      {/* Instanced glazing, subtle warm apricot lit panes, dark plum trims & louvers */}
+      <instancedMesh ref={glazingRef} args={[unitBoxGeo, undefined, glazing.length]} frustumCulled={false} raycast={() => null}>
+        <meshStandardMaterial color="#FFFFFF" roughness={0.16} metalness={0.42} envMapIntensity={1.35} />
+      </instancedMesh>
+      {litPanes.length > 0 && (
+        <instancedMesh ref={litPaneRef} args={[unitBoxGeo, undefined, litPanes.length]} frustumCulled={false} raycast={() => null}>
+          <meshStandardMaterial color="#E8B88E" emissive="#F0A875" emissiveIntensity={0.66} toneMapped roughness={0.35} />
+        </instancedMesh>
+      )}
+      <instancedMesh ref={darkTrimRef} args={[unitBoxGeo, undefined, darkTrims.length]} castShadow receiveShadow frustumCulled={false} raycast={() => null}>
+        <meshStandardMaterial color="#2C1D29" roughness={0.58} metalness={0.32} />
+      </instancedMesh>
+      <instancedMesh ref={louverRef} args={[unitBoxGeo, undefined, louvers.length]} castShadow receiveShadow frustumCulled={false} raycast={() => null}>
+        <meshStandardMaterial color="#FFFFFF" map={limestone.map} roughnessMap={limestone.roughnessMap} roughness={1} metalness={0} />
+      </instancedMesh>
+      <instancedMesh ref={railRef} args={[unitBoxGeo, undefined, rails.length]} frustumCulled={false} raycast={() => null}>
+        <meshStandardMaterial color="#EEDACA" roughness={0.22} metalness={0.18} transparent opacity={0.56} />
       </instancedMesh>
 
-      <instancedMesh
-        ref={darkTrimRef}
-        args={[unitBoxGeo, undefined, darkTrims.length]}
-        castShadow
-        receiveShadow
-        frustumCulled={false}
-        raycast={() => null}
-      >
-        <meshStandardMaterial color="#262623" roughness={0.62} metalness={0.28} />
-      </instancedMesh>
-
-      <instancedMesh
-        ref={louverRef}
-        args={[unitBoxGeo, undefined, louvers.length]}
-        castShadow
-        receiveShadow
-        frustumCulled={false}
-        raycast={() => null}
-      >
-        <meshStandardMaterial color="#ECECE7" roughness={0.82} metalness={0.05} />
-      </instancedMesh>
-
-      <instancedMesh
-        ref={railRef}
-        args={[unitBoxGeo, undefined, rails.length]}
-        frustumCulled={false}
-        raycast={() => null}
-      >
-        <meshStandardMaterial
-          color="#C9CCCF"
-          roughness={0.22}
-          metalness={0.18}
-          transparent
-          opacity={0.62}
-        />
-      </instancedMesh>
-
-      {/* Interactive 3D unit blocks on the selected floor slice */}
+      {/* Interactive 3D unit blocks */}
       {activeFloorSpec && (
-        <group
-          name="cantilever-active-units"
-          position={[activeFloorSpec.offsetX, activeFloorTopY + 0.015, activeFloorSpec.offsetZ]}
-        >
+        <group name="cantilever-active-units" position={[activeFloorSpec.offsetX, activeFloorTopY + 0.015, activeFloorSpec.offsetZ]}>
           {activeFloorSpec.floor.units.map((unit) => {
             const isSelected = selectedUnitId === unit.id;
             const isHovered = hoveredUnitId === unit.id;
@@ -842,25 +846,13 @@ export function CantileverModel() {
             return (
               <group key={unit.id} position={[unit.slot.x, liftY + volH / 2, unit.slot.z]}>
                 {active && (
-                  <mesh
-                    geometry={unitBoxGeo}
-                    position={[0, -0.01, 0]}
-                    scale={[
-                      unit.slot.w + (isSelected ? 0.09 : 0.05),
-                      volH + (isSelected ? 0.06 : 0.03),
-                      unit.slot.d + (isSelected ? 0.09 : 0.05),
-                    ]}
-                  >
-                    <meshBasicMaterial color="#0A0A0A" side={THREE.BackSide} />
+                  <mesh geometry={unitBoxGeo} position={[0, -0.01, 0]} scale={[unit.slot.w + (isSelected ? 0.09 : 0.05), volH + (isSelected ? 0.06 : 0.03), unit.slot.d + (isSelected ? 0.09 : 0.05)]}>
+                    <meshBasicMaterial color="#32212F" side={THREE.BackSide} />
                   </mesh>
                 )}
                 {isSelected && (
-                  <mesh
-                    geometry={unitBoxGeo}
-                    position={[0, -liftY - volH / 2 + 0.015, 0]}
-                    scale={[unit.slot.w + 0.06, 0.03, unit.slot.d + 0.06]}
-                  >
-                    <meshBasicMaterial color="#0A0A0A" />
+                  <mesh geometry={unitBoxGeo} position={[0, -liftY - volH / 2 + 0.015, 0]} scale={[unit.slot.w + 0.06, 0.03, unit.slot.d + 0.06]}>
+                    <meshBasicMaterial color="#F0A875" />
                   </mesh>
                 )}
                 <group scale={[unit.slot.w, volH, unit.slot.d]}>
@@ -868,38 +860,15 @@ export function CantileverModel() {
                     geometry={unitBoxGeo}
                     castShadow={!isSold || active}
                     receiveShadow
-                    onPointerDown={(e) => {
-                      pointerDownRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
-                    }}
-                    onPointerUp={(e) => {
-                      if (!isTapGesture(pointerDownRef.current, e)) return;
-                      e.stopPropagation();
-                      selectUnit(unit.id, true);
-                    }}
-                    onPointerOver={(e) => {
-                      e.stopPropagation();
-                      setHoveredUnit(unit.id);
-                      setHoveredFloor(activeFloorSpec.index);
-                    }}
-                    onPointerOut={() => {
-                      if (hoveredUnitId === unit.id) setHoveredUnit(null);
-                    }}
+                    onPointerDown={(e) => { pointerDownRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp }; }}
+                    onPointerUp={(e) => { if (!isTapGesture(pointerDownRef.current, e)) return; e.stopPropagation(); selectUnit(unit.id, true); }}
+                    onPointerOver={(e) => { e.stopPropagation(); setHoveredUnit(unit.id); setHoveredFloor(activeFloorSpec.index); }}
+                    onPointerOut={() => { if (hoveredUnitId === unit.id) setHoveredUnit(null); }}
                   >
-                    <meshStandardMaterial
-                      color={color}
-                      map={useHatch || undefined}
-                      roughness={isSold ? 0.92 : 0.72}
-                      metalness={0}
-                      transparent={isSold}
-                      opacity={isSold ? (active ? 0.55 : 0.24) : 1}
-                    />
+                    <meshStandardMaterial color={color} map={useHatch || undefined} roughness={isSold ? 0.92 : 0.72} metalness={0} transparent={isSold} opacity={isSold ? (active ? 0.55 : 0.24) : 1} />
                   </mesh>
                   <lineSegments geometry={unitEdgeGeo}>
-                    <lineBasicMaterial
-                      color="#0A0A0A"
-                      transparent
-                      opacity={active ? 1 : isSold ? 0.42 : 0.92}
-                    />
+                    <lineBasicMaterial color="#32212F" transparent opacity={active ? 1 : isSold ? 0.42 : 0.92} />
                   </lineSegments>
                 </group>
               </group>
@@ -908,55 +877,74 @@ export function CantileverModel() {
         </group>
       )}
 
-      {/* Quiet low-rise ridge context + hairline window lines */}
+      {/* Cantilever ridge boulevard (PBR asphalt, sidewalk, lamps, cars) */}
+      <mesh position={[0, 0.015, 5.65]} receiveShadow>
+        <boxGeometry args={[30, 0.03, 3.3]} />
+        <meshStandardMaterial map={asphalt.map} normalMap={asphalt.normalMap} normalScale={new THREE.Vector2(0.7, 0.7)} roughnessMap={asphalt.roughnessMap} roughness={1} metalness={0.04} />
+      </mesh>
+      <mesh position={[0, 0.045, 3.2]} receiveShadow>
+        <boxGeometry args={[30, 0.09, 1.6]} />
+        <meshStandardMaterial map={paver.map} normalMap={paver.normalMap} normalScale={new THREE.Vector2(0.45, 0.45)} roughnessMap={paver.roughnessMap} roughness={1} metalness={0} />
+      </mesh>
+      <mesh position={[0, 0.092, 3.98]} receiveShadow>
+        <boxGeometry args={[30, 0.02, 0.07]} />
+        <meshStandardMaterial color="#32212F" roughness={0.85} />
+      </mesh>
+      <instancedMesh ref={markingRef} args={[unitBoxGeo, undefined, markings.length]} receiveShadow raycast={() => null}>
+        <meshStandardMaterial color="#EBDDD0" roughness={0.9} metalness={0} />
+      </instancedMesh>
+      <instancedMesh ref={poleRef} args={[unitBoxGeo, undefined, RIDGE_LAMPS.length * 2]} castShadow raycast={() => null}>
+        <meshStandardMaterial color="#32212F" roughness={0.55} metalness={0.4} />
+      </instancedMesh>
+      <instancedMesh ref={lampHeadRef} args={[unitBoxGeo, undefined, RIDGE_LAMPS.length]} raycast={() => null}>
+        <meshStandardMaterial color="#F5C396" emissive="#F0A875" emissiveIntensity={1.38} toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={glowRef} args={[planeGeo, undefined, RIDGE_LAMPS.length]} raycast={() => null} renderOrder={1}>
+        <meshBasicMaterial map={warmGlow} transparent opacity={0.62} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </instancedMesh>
+      <instancedMesh ref={carBodyRef} args={[unitBoxGeo, undefined, RIDGE_CARS.length]} castShadow receiveShadow raycast={() => null}>
+        <meshStandardMaterial color="#FFFFFF" roughness={0.4} metalness={0.28} />
+      </instancedMesh>
+      <instancedMesh ref={carCabinRef} args={[unitBoxGeo, undefined, RIDGE_CARS.length]} castShadow raycast={() => null}>
+        <meshStandardMaterial color="#32212F" roughness={0.22} metalness={0.5} />
+      </instancedMesh>
+      <instancedMesh ref={carHeadRef} args={[unitBoxGeo, undefined, RIDGE_CARS.length * 2]} raycast={() => null}>
+        <meshStandardMaterial color="#FBE4CE" emissive="#F0A875" emissiveIntensity={1.35} toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={carTailRef} args={[unitBoxGeo, undefined, RIDGE_CARS.length * 2]} raycast={() => null}>
+        <meshStandardMaterial color="#B35C54" emissive="#C86D5E" emissiveIntensity={1.05} toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={contactRef} args={[planeGeo, undefined, decals.length]} raycast={() => null}>
+        <meshBasicMaterial map={contactTex} transparent opacity={0.78} depthWrite={false} />
+      </instancedMesh>
+
+      {/* Distant moody plum-mauve horizon context blocks */}
       {contextMasses.map((ctx, idx) => (
         <group key={`c-ctx-${idx}`} position={ctx.position} scale={ctx.size}>
           <mesh geometry={unitBoxGeo} receiveShadow>
-            <meshStandardMaterial color="#D6D6D0" roughness={0.98} metalness={0} />
+            <meshStandardMaterial color="#67515E" roughness={0.96} metalness={0} />
           </mesh>
           <lineSegments geometry={unitEdgeGeo}>
-            <lineBasicMaterial color={lighting.edgeColor} transparent opacity={0.09} />
+            <lineBasicMaterial color={lighting.edgeColor} transparent opacity={0.2} />
           </lineSegments>
         </group>
       ))}
       <lineSegments geometry={ctxWindowGeo}>
-        <lineBasicMaterial color="#9E9E98" transparent opacity={0.24} />
+        <lineBasicMaterial color="#B89CA2" transparent opacity={0.32} />
       </lineSegments>
 
-      {/* Instanced abstract trees & scale figures */}
-      <instancedMesh
-        ref={treeTrunkRef}
-        args={[trunkGeo, undefined, TREES.length]}
-        castShadow
-        receiveShadow
-        raycast={() => null}
-      >
-        <meshStandardMaterial color="#4A4A46" roughness={0.92} metalness={0} />
+      {/* Warm taupe trees & deep plum scale figures */}
+      <instancedMesh ref={treeTrunkRef} args={[trunkGeo, undefined, TREES.length]} castShadow receiveShadow raycast={() => null}>
+        <meshStandardMaterial color="#402C39" roughness={0.92} metalness={0} />
       </instancedMesh>
-      <instancedMesh
-        ref={treeCrownRef}
-        args={[crownGeo, undefined, TREES.length]}
-        castShadow
-        receiveShadow
-        raycast={() => null}
-      >
-        <meshStandardMaterial color="#C8C8C2" roughness={0.94} metalness={0} />
+      <instancedMesh ref={treeCrownRef} args={[crownGeo, undefined, TREES.length]} castShadow receiveShadow raycast={() => null}>
+        <meshStandardMaterial color="#9C847C" roughness={0.92} metalness={0} />
       </instancedMesh>
-      <instancedMesh
-        ref={personBodyRef}
-        args={[bodyGeo, undefined, PEOPLE.length]}
-        castShadow
-        raycast={() => null}
-      >
-        <meshStandardMaterial color="#242422" roughness={0.85} metalness={0} />
+      <instancedMesh ref={personBodyRef} args={[bodyGeo, undefined, PEOPLE.length]} castShadow raycast={() => null}>
+        <meshStandardMaterial color="#32212F" roughness={0.85} metalness={0} />
       </instancedMesh>
-      <instancedMesh
-        ref={personHeadRef}
-        args={[headGeo, undefined, PEOPLE.length]}
-        castShadow
-        raycast={() => null}
-      >
-        <meshStandardMaterial color="#242422" roughness={0.85} metalness={0} />
+      <instancedMesh ref={personHeadRef} args={[headGeo, undefined, PEOPLE.length]} castShadow raycast={() => null}>
+        <meshStandardMaterial color="#32212F" roughness={0.85} metalness={0} />
       </instancedMesh>
     </group>
   );

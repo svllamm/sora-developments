@@ -74,7 +74,7 @@ export function ContactView() {
         <p className="text-[14px] font-medium tracking-[0.14em] text-ink uppercase">
           Contact · Cairo Studio
         </p>
-        <h1 className="font-display mt-2 text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[0.95] text-ink">
+        <h1 className="font-display mt-2 text-[clamp(2.2rem,4.2vw,3.6rem)] leading-[1.0] text-ink">
           Begin a conversation.
         </h1>
 
@@ -95,7 +95,7 @@ export function ContactView() {
               <button
                 type="button"
                 onClick={handleReset}
-                className="min-h-[44px] cursor-pointer border border-ink bg-ink px-5 text-[14px] font-medium text-white transition-colors hover:bg-white hover:text-ink"
+                className="sora-cta-apricot min-h-[44px] cursor-pointer px-5 text-[14px] font-semibold transition-colors"
               >
                 Reset drawing
               </button>
@@ -205,7 +205,7 @@ export function ContactView() {
 
             <button
               type="submit"
-              className="min-h-[48px] w-full cursor-pointer border border-ink bg-ink px-6 text-[14px] font-medium text-white transition-colors hover:bg-white hover:text-ink"
+              className="sora-cta-apricot min-h-[48px] w-full cursor-pointer px-6 text-[14px] font-semibold transition-colors"
             >
               Send inquiry
             </button>

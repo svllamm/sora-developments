@@ -40,7 +40,7 @@ function addLine(out: number[], x0: number, z0: number, x1: number, z1: number, 
   out.push(x0, y, z0, x1, y, z1);
 }
 
-/** Creates a crisp high-contrast diagonal hatch texture for Reserved 3D unit blocks. */
+/** Creates a crisp plum-on-cream diagonal hatch texture matching the UI Reserved swatch. */
 function createHatchTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
@@ -49,10 +49,10 @@ function createHatchTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  ctx.fillStyle = "#FFFFFF";
+  ctx.fillStyle = "#F5EBE1";
   ctx.fillRect(0, 0, 64, 64);
 
-  ctx.strokeStyle = "#0A0A0A";
+  ctx.strokeStyle = "#32212F";
   ctx.lineWidth = 6;
   for (let i = -64; i <= 128; i += 16) {
     ctx.beginPath();
@@ -110,10 +110,10 @@ function isTapGesture(down: PointerDownMeta | null, e: ThreeEvent<PointerEvent>)
 
 function getUnitColor(status: UnitStatus): string {
   // Matches panel swatches one-to-one:
-  // Available = solid white, Reserved = white + bold hatch map, Sold = translucent light
-  if (status === "Available") return "#FFFFFF";
-  if (status === "Reserved") return "#FFFFFF";
-  return "#E2E2DC";
+  // Available = solid cream, Reserved = cream + bold plum hatch map, Sold = translucent
+  if (status === "Available") return "#F5EBE1";
+  if (status === "Reserved") return "#F5EBE1";
+  return "#CBB8AC";
 }
 
 /**
@@ -331,6 +331,7 @@ export function TowerGreybox() {
 
     // 2. Floor slabs per route mode
     let maxVisibleTop = 0;
+    let extrudeCursorY = 0;
     const count = floorSpecs.length;
 
     for (let i = 0; i < count; i++) {
@@ -382,7 +383,7 @@ export function TowerGreybox() {
 
       if (!isDetail && !isProjects) {
         const t = i / Math.max(1, count - 1);
-        const start = 0.09 + t * 0.28;
+        const start = 0.06 + t * 0.28;
         const end = start + 0.14;
         const localP = smoothstep(start, end, p);
 
@@ -390,7 +391,7 @@ export function TowerGreybox() {
           runtime.group.visible = false;
           floorStatesRef.current[i] = {
             visible: false,
-            centerY: spec.baseY,
+            centerY: extrudeCursorY,
             slabHeight: 0,
             scaleYRatio: 0,
             isSelected: false,
@@ -398,14 +399,14 @@ export function TowerGreybox() {
           continue;
         }
 
-        // Architectural slab overhang sits cleanly at the bottom edge of each floor
-        // while the recessed glazing + mullions fill the story height
+        // Stack every rising floor flush on the floor below — zero floating plates or gaps
         runtime.group.visible = true;
+        const floorBaseY = extrudeCursorY;
         const fullStoryH = spec.height * localP;
-        const slabBandH = Math.min(fullStoryH, spec.height * 0.16);
-        const liftOffset = (1 - localP) * -0.18;
-        const storyCenterY = spec.baseY + fullStoryH / 2 + liftOffset;
-        const slabCenterY = spec.baseY + fullStoryH - slabBandH / 2 + liftOffset;
+        const slabBandH = Math.min(fullStoryH, spec.height * 0.17);
+        const storyCenterY = floorBaseY + fullStoryH / 2;
+        const slabCenterY = floorBaseY + fullStoryH - slabBandH / 2;
+        extrudeCursorY += fullStoryH;
 
         runtime.group.position.set(spec.offsetX, slabCenterY, spec.offsetZ);
         runtime.group.scale.set(spec.width, Math.max(0.002, slabBandH), spec.depth);
@@ -432,7 +433,7 @@ export function TowerGreybox() {
           runtime.edgeMat.opacity = 0.42;
         }
 
-        const floorTop = storyCenterY + fullStoryH / 2;
+        const floorTop = floorBaseY + fullStoryH;
         if (floorTop > maxVisibleTop) maxVisibleTop = floorTop;
         continue;
       }

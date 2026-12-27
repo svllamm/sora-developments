@@ -82,6 +82,8 @@ export function SoraOneStreetscape() {
   const isTouchDevice = useSceneStore((s) => s.isTouchDevice);
   const deviceTier = useSceneStore((s) => s.deviceTier);
   const isDetail = routeMode === "project-detail";
+  const isProjects = routeMode === "projects";
+  const hideStreetscape = routeMode === "about" || routeMode === "contact";
   const enableReflector = !isTouchDevice && deviceTier !== "low";
 
   const rootRef = useRef<THREE.Group | null>(null);
@@ -338,11 +340,18 @@ export function SoraOneStreetscape() {
     };
   }, [asphalt, paver, warmGlow, contactTex, boxGeo, planeGeo, trunkGeo, crownGeo, bodyGeo, headGeo, reflectorObj]);
 
-  // Hide streetscape on Home Chapter 01 so the 2D floorplan remains completely pure
+  // Hide streetscape on Home Chapter 01, About, and Contact so drafting/wireframe studies remain pure
   useFrame(() => {
     if (!rootRef.current) return;
-    if (isDetail) {
+    if (hideStreetscape) {
+      rootRef.current.visible = false;
+      if (poolWrapRef.current) poolWrapRef.current.visible = false;
+      return;
+    }
+    if (isDetail || isProjects) {
       rootRef.current.visible = true;
+      if (poolWrapRef.current) poolWrapRef.current.visible = true;
+      if (poleRef.current) poleRef.current.scale.set(1, 1, 1);
       return;
     }
     const p = scrollState.smoothProgress;

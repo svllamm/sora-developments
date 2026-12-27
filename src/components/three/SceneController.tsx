@@ -9,7 +9,7 @@ import { getDefaultProject, getProjectBySlug } from "@/data";
 import { scrollState, subscribeSceneInvalidate } from "@/lib/scrollRef";
 import { isSoraGoldenMode } from "@/lib/themeScope";
 import { useSceneStore } from "@/store/useSceneStore";
-import { GoldenHourSky } from "./GoldenHourSky";
+import { GoldenHourSky, SKY_PRESETS } from "./GoldenHourSky";
 import { GoldenHourBloom } from "./GoldenHourBloom";
 
 interface CameraKeyframe {
@@ -24,15 +24,16 @@ const HOME_KEYFRAMES: CameraKeyframe[] = [
     position: new THREE.Vector3(0.05, 14.2, 2.35),
     target: new THREE.Vector3(0.0, 0.0, 0.35),
   },
+  // Chapter 02 uses the same low heroic pitch as Chapter 04 so the deep plum->apricot sky shines
   {
     progress: 0.33,
-    position: new THREE.Vector3(9.4, 5.5, 9.6),
-    target: new THREE.Vector3(0.0, 2.25, 0.0),
+    position: new THREE.Vector3(10.2, 3.55, 11.8),
+    target: new THREE.Vector3(0.0, 2.45, 0.0),
   },
   {
     progress: 0.67,
-    position: new THREE.Vector3(-10.2, 7.2, 12.6),
-    target: new THREE.Vector3(0.0, 2.95, 0.0),
+    position: new THREE.Vector3(-10.6, 4.35, 13.4),
+    target: new THREE.Vector3(0.0, 3.05, 0.0),
   },
   {
     progress: 1.0,
@@ -139,13 +140,16 @@ export function SceneController() {
     const isPortrait = aspect < 0.85;
 
     if (isProjects) {
-      // Right-shifted showcase on desktop beside project switcher;
-      // pulled back & lifted firmly on portrait mobile so the ENTIRE building sits above the 2-row card
-      const isCantilever = activeProject.archetype === "cantilever";
-      const dist = isPortrait ? (isCantilever ? 2.48 : 2.18) : isCantilever ? 1.18 : 1.04;
-      const rightOffset = isPortrait ? 0 : isCantilever ? -2.65 : -2.35;
-      const targetY = isPortrait ? (isCantilever ? -1.15 : -0.45) : isCantilever ? 2.35 : 2.85;
-      const basePos = new THREE.Vector3(8.8 * dist, (isPortrait ? 3.85 : 5.2) * dist, 11.2 * dist);
+      // Right-shifted low-angle hero showcase so BOTH sky gradient and full building shine
+      const isCantileverView = activeProject.archetype === "cantilever";
+      const dist = isPortrait ? (isCantileverView ? 2.48 : 2.2) : isCantileverView ? 1.2 : 1.12;
+      const rightOffset = isPortrait ? 0 : isCantileverView ? -2.65 : -2.35;
+      const targetY = isPortrait ? (isCantileverView ? -0.95 : -0.35) : isCantileverView ? 2.55 : 2.95;
+      const basePos = new THREE.Vector3(
+        9.2 * dist,
+        (isPortrait ? 3.5 : 3.7) * dist,
+        11.8 * dist
+      );
       const baseTgt = new THREE.Vector3(0, targetY, 0);
       const fwdX = baseTgt.x - basePos.x;
       const fwdZ = baseTgt.z - basePos.z;
@@ -161,9 +165,18 @@ export function SceneController() {
     }
 
     if (isAbout) {
-      // Calm elevated architectural study angle framing the exploded slabs softly
-      desiredTarget.current.set(isPortrait ? 0 : -1.9, 4.1, 0);
-      desiredPos.current.set(isPortrait ? 13.5 : 11.2, 8.8, isPortrait ? 14.5 : 12.2);
+      // Quiet low-elevated angle showcasing ALL exploded slabs + dusk sky clear of the left card
+      const rightOffset = isPortrait ? 0 : -2.65;
+      const basePos = new THREE.Vector3(isPortrait ? 14.5 : 13.6, isPortrait ? 5.8 : 5.0, isPortrait ? 16.5 : 16.8);
+      const baseTgt = new THREE.Vector3(0, isPortrait ? 4.0 : 4.2, 0);
+      const fwdX = baseTgt.x - basePos.x;
+      const fwdZ = baseTgt.z - basePos.z;
+      const len = Math.hypot(fwdX, fwdZ) || 1;
+      const rX = -fwdZ / len;
+      const rZ = fwdX / len;
+
+      desiredTarget.current.set(baseTgt.x + rX * rightOffset, baseTgt.y, baseTgt.z + rZ * rightOffset);
+      desiredPos.current.set(basePos.x + rX * rightOffset, basePos.y, basePos.z + rZ * rightOffset);
       transitioningRef.current = true;
       invalidate();
       return;
@@ -262,16 +275,15 @@ export function SceneController() {
 
     if (isProjects || isAbout || isContact) {
       if (keyLightRef.current) {
-        keyLightRef.current.position.set(
-          lighting.keyPosition[0],
-          lighting.keyPosition[1],
-          lighting.keyPosition[2]
-        );
+        const sunPos =
+          goldenMode && !isCantilever ? goldenSunPos : lighting.keyPosition;
+        keyLightRef.current.position.set(sunPos[0], sunPos[1], sunPos[2]);
       }
       if (transitioningRef.current) {
-        if (reducedMotion) {
+        if (reducedMotion || !initialized.current) {
           cam.position.copy(desiredPos.current);
           currentTarget.current.copy(desiredTarget.current);
+          initialized.current = true;
           transitioningRef.current = false;
         } else {
           cam.position.set(
@@ -385,20 +397,25 @@ export function SceneController() {
         .multiplyScalar(mobileScale)
         .add(desiredTarget.current);
     } else {
-      // On Desktop Chapter 04, shift the framing target left so the tower stands cleanly
-      // on the RIGHT half of the screen, unobstructed by the left editorial CTA card
+      // On Desktop Chapter 02 & Chapter 04, shift the framing target left so the tower stands cleanly
+      // on the RIGHT half of the screen, unobstructed by the left editorial cards
+      const ch2Shift =
+        THREE.MathUtils.smoothstep(p, 0.14, 0.28) *
+        (1 - THREE.MathUtils.smoothstep(p, 0.44, 0.58)) *
+        2.05;
       const ch4Shift = THREE.MathUtils.smoothstep(p, 0.72, 1.0) * 2.55;
-      if (ch4Shift > 0.001) {
+      const totalShift = ch2Shift + ch4Shift;
+      if (totalShift > 0.001) {
         const fwdX = desiredTarget.current.x - desiredPos.current.x;
         const fwdZ = desiredTarget.current.z - desiredPos.current.z;
         const len = Math.hypot(fwdX, fwdZ) || 1;
         // right = normalize(forward x up) = (-fwdZ/len, 0, fwdX/len)
         const rightX = -fwdZ / len;
         const rightZ = fwdX / len;
-        desiredTarget.current.x -= rightX * ch4Shift;
-        desiredTarget.current.z -= rightZ * ch4Shift;
-        desiredPos.current.x -= rightX * ch4Shift;
-        desiredPos.current.z -= rightZ * ch4Shift;
+        desiredTarget.current.x -= rightX * totalShift;
+        desiredTarget.current.z -= rightZ * totalShift;
+        desiredPos.current.x -= rightX * totalShift;
+        desiredPos.current.z -= rightZ * totalShift;
       }
     }
 
@@ -440,20 +457,17 @@ export function SceneController() {
     }
   });
 
+  const skyPalette = isAbout
+    ? SKY_PRESETS.about
+    : isCantilever
+    ? SKY_PRESETS.cantilever
+    : SKY_PRESETS.tower;
+
   return (
     <>
-      {goldenMode ? (
-        <>
-          <color attach="background" args={["#D7A484"]} />
-          <fog attach="fog" args={["#D9A785", 22, 58]} />
-          <GoldenHourSky bloomActive={bloomActive} sunDirection={[13, 4.8, -10]} />
-        </>
-      ) : (
-        <>
-          <color attach="background" args={[lighting.background]} />
-          <fog attach="fog" args={[lighting.fog, lighting.fogNear, lighting.fogFar]} />
-        </>
-      )}
+      <color attach="background" args={[skyPalette.horizon]} />
+      <fog attach="fog" args={[skyPalette.horizon, 24, 66]} />
+      <GoldenHourSky bloomActive={bloomActive} palette={skyPalette} />
 
       {/* Baked single-frame studio dome matched to Golden Hour plum/apricot OR monochrome studio */}
       <Environment
@@ -522,9 +536,9 @@ export function SceneController() {
 
       <directionalLight
         ref={keyLightRef}
-        position={goldenMode ? goldenSunPos : lighting.keyPosition}
-        intensity={goldenMode ? 2.85 : lighting.keyIntensity}
-        color={goldenMode ? "#F9C79B" : "#FFFFFF"}
+        position={isCantilever && (isDetail || isProjects) ? lighting.keyPosition : goldenSunPos}
+        intensity={isCantilever && (isDetail || isProjects) ? 3.65 : 2.85}
+        color={isCantilever && (isDetail || isProjects) ? "#F5C49E" : "#F9C79B"}
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
         shadow-camera-left={-13}
@@ -534,15 +548,15 @@ export function SceneController() {
         shadow-camera-near={1}
         shadow-camera-far={44}
         shadow-bias={isCantilever ? -0.0003 : -0.0004}
-        shadow-normalBias={goldenMode ? 0.032 : isCantilever ? 0.02 : 0.025}
-        shadow-radius={goldenMode ? 2.8 : isCantilever ? 0.85 : 1.6}
+        shadow-normalBias={isCantilever ? 0.02 : 0.032}
+        shadow-radius={isCantilever ? 1.0 : 2.8}
       />
 
       {/* Cool plum-lavender bounce fill on shadow faces for rich warm-vs-cool depth */}
       <directionalLight
         position={lighting.fillPosition}
-        intensity={goldenMode ? 0.65 : lighting.fillIntensity}
-        color={goldenMode ? "#A38294" : "#E6E6E1"}
+        intensity={isCantilever && (isDetail || isProjects) ? 0.36 : 0.65}
+        color="#A38294"
       />
 
       {bloomActive && <GoldenHourBloom />}

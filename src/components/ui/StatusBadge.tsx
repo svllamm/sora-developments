@@ -34,10 +34,10 @@ export function StatusSwatch({ status }: { status: UnitStatus }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center border border-ink/45 bg-paper/60"
+      className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center border border-[#32212F]/45 bg-[#EBDDD0]/60"
     >
       <svg viewBox="0 0 10 10" className="h-full w-full" fill="none">
-        <line x1="0" y1="10" x2="10" y2="0" stroke="#0A0A0A" strokeOpacity="0.45" />
+        <line x1="0" y1="10" x2="10" y2="0" stroke="#32212F" strokeOpacity="0.55" />
       </svg>
     </span>
   );

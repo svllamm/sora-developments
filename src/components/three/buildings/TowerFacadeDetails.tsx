@@ -493,17 +493,18 @@ export function TowerFacadeDetails({
         if (
           !st ||
           !st.visible ||
-          st.scaleYRatio < 0.32 ||
+          st.scaleYRatio < 0.04 ||
           (item.hideOnSelectedFloor && st.isSelected)
         ) {
           mesh.setMatrixAt(i, _zeroMat);
           continue;
         }
 
-        const sy = item.scaleWithHeight
-          ? item.sy * Math.min(1, st.scaleYRatio)
-          : item.sy;
-        const ly = item.scaleWithHeight ? item.ly * Math.min(1, st.scaleYRatio) : item.ly;
+        // Scale glazing, mullions, fins, lit windows & columns smoothly WITH every rising floor
+        // so NO bare floating slabs ever appear during Chapter 02 extrusion
+        const ratio = Math.min(1, st.scaleYRatio);
+        const sy = item.scaleWithHeight ? item.sy * ratio : item.sy * ratio;
+        const ly = item.ly * ratio;
 
         _obj.position.set(
           spec.offsetX + item.lx,

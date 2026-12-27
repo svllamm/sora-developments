@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
-/* Pure Monochrome Studio tokens — zero accent colors, zero monospace */
+/* Unified SORA Art Direction — Plum #32212F · Cream #EBDDD0 · Apricot #F0A875
+   Display: Fraunces · Body/UI/Numbers: Instrument Sans (no monospace, no navy/bronze/gold) */
 :root {
-  --surface-paper: #f4f4f2;
-  --surface-plinth: #eaeae6;
-  --surface-white: #ffffff;
-  --ink-black: #0a0a0a;
-  --ink-strong: #171717;
-  --ink-secondary: #4a4a4a;
-  --hairline: rgba(10, 10, 10, 0.14);
-  --hairline-strong: rgba(10, 10, 10, 0.36);
+  --surface-paper: #ebddd0;
+  --surface-plinth: #c7b09e;
+  --surface-white: #f5ebe1;
+  --ink-black: #32212f;
+  --ink-strong: #32212f;
+  --ink-secondary: #5a4252;
+  --accent-apricot: #f0a875;
+  --hairline: rgba(50, 33, 47, 0.16);
+  --hairline-strong: rgba(50, 33, 47, 0.36);
 }
 
 @theme inline {
@@ -18,9 +20,10 @@
   --color-ink: var(--ink-black);
   --color-ink-strong: var(--ink-strong);
   --color-ink-secondary: var(--ink-secondary);
+  --color-apricot: var(--accent-apricot);
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
-  --font-display: var(--font-instrument-serif), Georgia, serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-instrument-sans), Arial, Helvetica, sans-serif;
 }
 
@@ -44,37 +47,46 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Display typography uses Instrument Serif exclusively for large headlines */
 .font-display {
-  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-family: var(--font-fraunces), Georgia, serif;
   font-weight: 400;
-  letter-spacing: -0.02em;
+  font-variation-settings: "SOFT" 45, "WONK" 0;
+  letter-spacing: -0.025em;
 }
 
-/* Tabular figures for metrics, levels, and prices (still Instrument Sans, no monospace) */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Clear high-contrast diagonal hatching for Reserved status (panel + legend) */
+/* Clear high-contrast plum diagonal hatching for Reserved status */
 .status-hatch {
-  background-color: #ffffff;
+  background-color: #f5ebe1;
   background-image: repeating-linear-gradient(
     -45deg,
     transparent,
     transparent 3.5px,
-    #0a0a0a 3.5px,
-    #0a0a0a 5px
+    #32212f 3.5px,
+    #32212f 5px
   );
 }
 
-/* Accessible high-contrast focus ring */
+/* Primary apricot CTA — ALWAYS deep plum text on apricot for crisp contrast */
+.sora-cta-apricot {
+  background-color: #f0a875;
+  color: #32212f;
+  border: 1.5px solid #32212f;
+}
+
+.sora-cta-apricot:hover {
+  background-color: #32212f;
+  color: #ebddd0;
+}
+
 :focus-visible {
-  outline: 2px solid var(--ink-black);
+  outline: 2px solid #32212f;
   outline-offset: 2px;
 }
 
-/* Lenis smooth scroll helper classes (active desktop-only) */
 html.lenis,
 html.lenis body {
   height: auto;
@@ -92,62 +104,10 @@ html.lenis body {
   overflow: hidden;
 }
 
-/* Mobile-safe viewport padding */
 .safe-px {
   padding-inline: max(1.25rem, env(safe-area-inset-left));
 }
 
 .safe-pb {
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-}
-
-/* ============================================================================
-   Sora One — Scoped Golden Hour Art Direction
-   Plum #32212F · Cream #EBDDD0 · Apricot #F0A875 (plum text on apricot!)
-   Zero navy, zero bronze, zero gold. Scoped ONLY to Sora One (/, /projects/sora-one).
-   ============================================================================ */
-.theme-sora-golden {
-  --surface-paper: #ebddd0;
-  --surface-plinth: #dfcebe;
-  --surface-white: #f5ebe1;
-  --ink-black: #32212f;
-  --ink-strong: #32212f;
-  --ink-secondary: #5a4252;
-  --accent-apricot: #f0a875;
-  --hairline: rgba(50, 33, 47, 0.16);
-  --hairline-strong: rgba(50, 33, 47, 0.36);
-  color: #32212f;
-}
-
-.theme-sora-golden .font-display {
-  font-family: var(--font-fraunces), Georgia, serif;
-  font-variation-settings: "SOFT" 45, "WONK" 0;
-  letter-spacing: -0.025em;
-}
-
-.theme-sora-golden .status-hatch {
-  background-color: #f5ebe1;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 3.5px,
-    #32212f 3.5px,
-    #32212f 5px
-  );
-}
-
-.theme-sora-golden :focus-visible {
-  outline: 2px solid #32212f;
-  outline-offset: 2px;
-}
-
-.sora-cta-apricot {
-  background-color: #f0a875;
-  color: #32212f;
-  border: 1.5px solid #32212f;
-}
-
-.sora-cta-apricot:hover {
-  background-color: #32212f;
-  color: #ebddd0;
 }

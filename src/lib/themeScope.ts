@@ -1,15 +1,14 @@
 import type { RouteMode } from "@/store/useSceneStore";
 
 /**
- * Isolates the new Golden Hour art direction (plum #32212F / cream #EBDDD0 / apricot #F0A875)
- * strictly to Sora One (Home "/" and "/projects/sora-one") until approved for other routes.
+ * The Plum / Cream / Apricot Golden Hour art direction now applies site-wide.
+ * Kept as a clean helper so individual scenes can still branch sky/street mood cleanly.
  */
 export function isSoraGoldenMode(
-  routeMode: RouteMode,
-  activeProjectSlug: string
+  _routeMode: RouteMode,
+  _activeProjectSlug: string
 ): boolean {
-  return (
-    routeMode === "home" ||
-    (routeMode === "project-detail" && activeProjectSlug === "sora-one")
-  );
+  void _routeMode;
+  void _activeProjectSlug;
+  return true;
 }

@@ -11,7 +11,6 @@ import { Plinth } from "./Plinth";
 import { SceneController } from "./SceneController";
 import { BuildingSwitch } from "./buildings/BuildingSwitch";
 import { getDefaultProject, getProjectBySlug } from "@/data";
-import { isSoraGoldenMode } from "@/lib/themeScope";
 import { StaticFallback } from "@/components/ui/StaticFallback";
 
 const emptySubscribe = () => () => {};
@@ -42,7 +41,6 @@ export function PersistentCanvas() {
     routeMode === "projects" || routeMode === "project-detail"
       ? getProjectBySlug(activeProjectSlug) ?? getDefaultProject()
       : getDefaultProject();
-  const goldenMode = isSoraGoldenMode(routeMode, activeProjectSlug);
 
   const applyHardwareProfile = useSceneStore((s) => s.applyHardwareProfile);
   const setReducedMotion = useSceneStore((s) => s.setReducedMotion);
@@ -169,10 +167,10 @@ export function PersistentCanvas() {
             >
               <SceneController />
               <Plinth
-                color={goldenMode ? "#C7B09E" : activeProject.lighting.plinthColor}
-                edgeColor={goldenMode ? "#32212F" : activeProject.lighting.edgeColor}
-                shadowOpacity={goldenMode ? 0.24 : activeProject.archetype === "cantilever" ? 0.3 : 0.18}
-                fullBleed={goldenMode}
+                color="#C7B09E"
+                edgeColor="#32212F"
+                shadowOpacity={activeProject.archetype === "cantilever" ? 0.3 : 0.24}
+                fullBleed
               />
               <BuildingSwitch />
               {process.env.NODE_ENV === "development" && <PerfProbe />}

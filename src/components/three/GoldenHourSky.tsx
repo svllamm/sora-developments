@@ -42,7 +42,6 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     gl_FragColor = vec4(sky, 1.0);
 
-    // Avoid double tone-mapping when EffectComposer + OutputPass owns final output (desktop bloom)
     if (uSkipOutput < 0.5) {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -50,19 +49,55 @@ const FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+export interface SkyPalette {
+  zenith: string;
+  mid: string;
+  horizon: string;
+  ground: string;
+  sunGlow: string;
+  sunDir: [number, number, number];
+}
+
+export const SKY_PRESETS: Record<"tower" | "cantilever" | "about", SkyPalette> = {
+  tower: {
+    zenith: "#261624",
+    mid: "#5E394A",
+    horizon: "#F0A875",
+    ground: "#3D2837",
+    sunGlow: "#F6C399",
+    sunDir: [14, 5.5, -10],
+  },
+  cantilever: {
+    // Deeper high-ridge twilight plum with crisper pale-peach horizon glow
+    zenith: "#1D121C",
+    mid: "#4B3042",
+    horizon: "#E8AC82",
+    ground: "#2F1E2B",
+    sunGlow: "#F2C6A0",
+    sunDir: [16, 4.8, 7],
+  },
+  about: {
+    zenith: "#2C1B29",
+    mid: "#634050",
+    horizon: "#DDA07A",
+    ground: "#3E2937",
+    sunGlow: "#F0BFA0",
+    sunDir: [10, 6.5, -10],
+  },
+};
+
 interface GoldenHourSkyProps {
   bloomActive: boolean;
-  sunDirection?: [number, number, number];
+  palette?: SkyPalette;
 }
 
 /**
- * Authored regional golden-hour gradient sky dome for Sora One.
- * Plum zenith (#32212F) -> Dusty mauve -> Warm apricot horizon (#F0A875).
+ * Authored regional gradient sky dome shared across SORA projects & routes.
  * Strictly zero volumetric clouds.
  */
 export function GoldenHourSky({
   bloomActive,
-  sunDirection = [14, 5.5, -10],
+  palette = SKY_PRESETS.tower,
 }: GoldenHourSkyProps) {
   const material = useMemo(() => {
     return new THREE.ShaderMaterial({
@@ -72,16 +107,16 @@ export function GoldenHourSky({
       depthWrite: false,
       fog: false,
       uniforms: {
-        uZenith: { value: new THREE.Color("#261624") },
-        uMid: { value: new THREE.Color("#5E394A") },
-        uHorizon: { value: new THREE.Color("#F0A875") },
-        uGround: { value: new THREE.Color("#3D2837") },
-        uSunDir: { value: new THREE.Vector3(...sunDirection).normalize() },
-        uSunGlow: { value: new THREE.Color("#F6C399") },
+        uZenith: { value: new THREE.Color(palette.zenith) },
+        uMid: { value: new THREE.Color(palette.mid) },
+        uHorizon: { value: new THREE.Color(palette.horizon) },
+        uGround: { value: new THREE.Color(palette.ground) },
+        uSunDir: { value: new THREE.Vector3(...palette.sunDir).normalize() },
+        uSunGlow: { value: new THREE.Color(palette.sunGlow) },
         uSkipOutput: { value: bloomActive ? 1.0 : 0.0 },
       },
     });
-  }, [sunDirection, bloomActive]);
+  }, [palette, bloomActive]);
 
   useEffect(() => {
     return () => {
