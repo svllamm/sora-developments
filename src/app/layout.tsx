@@ -1,9 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import { Fraunces, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { PersistentCanvas } from "@/components/three/PersistentCanvas";
 import { LenisScrollManager } from "@/components/layout/LenisScrollManager";
 import { Navbar } from "@/components/layout/Navbar";
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
 
 const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
@@ -40,7 +47,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrumentSerif.variable} ${instrumentSans.variable}`}
+      className={`${fraunces.variable} ${instrumentSerif.variable} ${instrumentSans.variable}`}
     >
       <body className="min-h-dvh bg-paper text-ink antialiased">
         <LenisScrollManager />

@@ -67,7 +67,7 @@ export function HomeExperience() {
   };
 
   return (
-    <main ref={containerRef} className="relative w-full">
+    <main ref={containerRef} className="theme-sora-golden relative w-full">
       {/* Top scroll progress hairline */}
       <div
         aria-hidden="true"
@@ -138,7 +138,7 @@ export function HomeExperience() {
             <button
               type="button"
               onClick={scrollToNext}
-              className="cursor-pointer border border-ink bg-ink px-5 py-3 text-[14px] font-medium text-white transition-colors hover:bg-white hover:text-ink"
+              className="sora-cta-apricot cursor-pointer px-5 py-3 text-[14px] font-semibold transition-colors"
             >
               Scroll to extrude
             </button>
@@ -233,14 +233,14 @@ export function HomeExperience() {
             <div className="mt-5 flex flex-wrap items-center gap-3 md:mt-7 md:gap-4">
               <Link
                 href="/projects/sora-one"
-                className="border border-ink bg-ink px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-white hover:text-ink md:px-6 md:py-3"
+                className="sora-cta-apricot px-5 py-2.5 text-[14px] font-semibold transition-colors md:px-6 md:py-3"
               >
                 Explore residences
               </Link>
               <button
                 type="button"
                 onClick={scrollToTop}
-                className="cursor-pointer border border-ink bg-white px-5 py-2.5 text-[14px] font-medium text-ink transition-colors hover:bg-ink hover:text-white md:px-6 md:py-3"
+                className="cursor-pointer border border-[#32212F] bg-[#EBDDD0] px-5 py-2.5 text-[14px] font-medium text-[#32212F] transition-colors hover:bg-[#32212F] hover:text-[#EBDDD0] md:px-6 md:py-3"
               >
                 Replay from plan
               </button>

@@ -7,7 +7,10 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { getDefaultProject, getProjectBySlug } from "@/data";
 import { scrollState, subscribeSceneInvalidate } from "@/lib/scrollRef";
+import { isSoraGoldenMode } from "@/lib/themeScope";
 import { useSceneStore } from "@/store/useSceneStore";
+import { GoldenHourSky } from "./GoldenHourSky";
+import { GoldenHourBloom } from "./GoldenHourBloom";
 
 interface CameraKeyframe {
   progress: number;
@@ -77,6 +80,8 @@ export function SceneController() {
   const sheetMode = useSceneStore((s) => s.sheetMode);
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
   const shadowMapSize = useSceneStore((s) => s.shadowMapSize);
+  const isTouchDevice = useSceneStore((s) => s.isTouchDevice);
+  const deviceTier = useSceneStore((s) => s.deviceTier);
   const setActiveChapter = useSceneStore((s) => s.setActiveChapter);
 
   const keyLightRef = useRef<THREE.DirectionalLight | null>(null);
@@ -98,6 +103,10 @@ export function SceneController() {
       ? getProjectBySlug(activeProjectSlug) ?? getDefaultProject()
       : getDefaultProject();
   const { lighting, floors } = activeProject;
+  const isCantilever = activeProject.archetype === "cantilever";
+  const goldenMode = isSoraGoldenMode(routeMode, activeProjectSlug);
+  const bloomActive = goldenMode && !isTouchDevice && deviceTier !== "low";
+  const goldenSunPos: [number, number, number] = [13, 5.6, 8.2];
 
   // Pre-compute each floor's top elevation for accurate top-angled focus framing
   const floorTopElevations = useMemo(() => {
@@ -177,12 +186,23 @@ export function SceneController() {
 
     if (selectedFloorIndex === null) {
       const isCantilever = activeProject.archetype === "cantilever";
-      const mobileDist = isPortrait ? (isCantilever ? 1.65 : 1.38) : isCantilever ? 1.18 : 1.0;
-      desiredTarget.current.set(0, isCantilever ? 2.25 : isPortrait ? 2.5 : 2.75, 0);
+      const isGoldenDetail = isSoraGoldenMode(routeMode, activeProjectSlug);
+      const mobileDist = isPortrait
+        ? isCantilever
+          ? 1.65
+          : isGoldenDetail
+          ? 1.62
+          : 1.38
+        : isCantilever
+        ? 1.18
+        : isGoldenDetail
+        ? 1.24
+        : 1.0;
+      desiredTarget.current.set(0, isCantilever ? 2.25 : isGoldenDetail ? 2.35 : isPortrait ? 2.5 : 2.75, isGoldenDetail ? 1.1 : 0);
       desiredPos.current.set(
         8.6 * mobileDist,
-        (isCantilever ? 4.4 : 5.1) * mobileDist,
-        10.6 * mobileDist
+        (isCantilever ? 4.4 : isGoldenDetail ? 4.55 : 5.1) * mobileDist,
+        (isGoldenDetail ? 12.2 : 10.6) * mobileDist
       );
     } else {
       const floor = floors[selectedFloorIndex];
@@ -223,6 +243,8 @@ export function SceneController() {
     isProjects,
     isAbout,
     isContact,
+    routeMode,
+    activeProjectSlug,
     activeProject.archetype,
     selectedFloorIndex,
     cameraResetNonce,
@@ -282,9 +304,9 @@ export function SceneController() {
 
       if (keyLightRef.current) {
         keyLightRef.current.position.set(
-          lighting.keyPosition[0],
-          lighting.keyPosition[1],
-          lighting.keyPosition[2]
+          goldenMode ? goldenSunPos[0] : lighting.keyPosition[0],
+          goldenMode ? goldenSunPos[1] : lighting.keyPosition[1],
+          goldenMode ? goldenSunPos[2] : lighting.keyPosition[2]
         );
       }
 
@@ -400,11 +422,11 @@ export function SceneController() {
     cam.lookAt(currentTarget.current);
 
     if (keyLightRef.current) {
-      const angle = THREE.MathUtils.lerp(0.65, 2.05, p);
-      const radius = 12.5;
+      const angle = THREE.MathUtils.lerp(0.65, goldenMode ? 1.05 : 2.05, p);
+      const radius = 14.0;
       keyLightRef.current.position.set(
         Math.cos(angle) * radius,
-        THREE.MathUtils.lerp(16, 11.5, p),
+        THREE.MathUtils.lerp(goldenMode ? 9.5 : 16, goldenMode ? 5.6 : 11.5, p),
         Math.sin(angle) * radius
       );
     }
@@ -418,47 +440,55 @@ export function SceneController() {
     }
   });
 
-  const isCantilever = activeProject.archetype === "cantilever";
-
   return (
     <>
-      <color attach="background" args={[lighting.background]} />
-      <fog attach="fog" args={[lighting.fog, lighting.fogNear, lighting.fogFar]} />
+      {goldenMode ? (
+        <>
+          <color attach="background" args={["#D7A484"]} />
+          <fog attach="fog" args={["#D9A785", 22, 58]} />
+          <GoldenHourSky bloomActive={bloomActive} sunDirection={[13, 4.8, -10]} />
+        </>
+      ) : (
+        <>
+          <color attach="background" args={[lighting.background]} />
+          <fog attach="fog" args={[lighting.fog, lighting.fogNear, lighting.fogFar]} />
+        </>
+      )}
 
-      {/* Baked single-frame studio dome; dimmed on Cantilever so shadows under overhangs stay deep & crisp */}
+      {/* Baked single-frame studio dome matched to Golden Hour plum/apricot OR monochrome studio */}
       <Environment
         resolution={128}
         frames={1}
-        environmentIntensity={isCantilever ? 0.44 : 0.68}
+        environmentIntensity={goldenMode ? 0.72 : isCantilever ? 0.44 : 0.68}
       >
         <Lightformer
           form="rect"
-          intensity={2.6}
-          color="#FFFFFF"
+          intensity={goldenMode ? 1.8 : 2.6}
+          color={goldenMode ? "#6E4B5A" : "#FFFFFF"}
           position={[0, 12, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           scale={[32, 32, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={2.4}
-          color="#F5F5F2"
+          intensity={goldenMode ? 3.2 : 2.4}
+          color={goldenMode ? "#F4BC8E" : "#F5F5F2"}
           position={[14, 5, 14]}
           rotation={[0, -Math.PI * 0.75, 0]}
           scale={[24, 16, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={1.3}
-          color="#DFDFDA"
+          intensity={goldenMode ? 1.6 : 1.3}
+          color={goldenMode ? "#C99482" : "#DFDFDA"}
           position={[-14, 5, 14]}
           rotation={[0, Math.PI * 0.75, 0]}
           scale={[24, 16, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={1.0}
-          color="#CFCFC9"
+          intensity={goldenMode ? 1.4 : 1.0}
+          color={goldenMode ? "#E6A57E" : "#CFCFC9"}
           position={[0, 5, -16]}
           rotation={[0, 0, 0]}
           scale={[30, 16, 1]}
@@ -466,47 +496,56 @@ export function SceneController() {
         <Lightformer
           form="rect"
           intensity={0.55}
-          color="#9A9A94"
+          color={goldenMode ? "#4B3543" : "#9A9A94"}
           position={[0, -8, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           scale={[32, 32, 1]}
         />
       </Environment>
 
-      {/* Higher key-to-fill ratio on Cantilever for razor-sharp, long shadows under every cantilever */}
-      <ambientLight intensity={lighting.ambientIntensity} color="#FFFFFF" />
+      {/* Low warm golden-hour sun on Sora One; high-contrast monochrome on Cantilever/others */}
+      <ambientLight
+        intensity={goldenMode ? 0.24 : lighting.ambientIntensity}
+        color={goldenMode ? "#F2D5C2" : "#FFFFFF"}
+      />
       <hemisphereLight
-        args={[
-          isCantilever ? "#F2F2EE" : "#F5F5F2",
-          isCantilever ? "#6B6B65" : "#A8A8A2",
-          isCantilever ? 0.28 : 0.42,
-        ]}
+        args={
+          goldenMode
+            ? ["#B88284", "#4A3442", 0.52]
+            : [
+                isCantilever ? "#F2F2EE" : "#F5F5F2",
+                isCantilever ? "#6B6B65" : "#A8A8A2",
+                isCantilever ? 0.28 : 0.42,
+              ]
+        }
       />
 
       <directionalLight
         ref={keyLightRef}
-        position={lighting.keyPosition}
-        intensity={lighting.keyIntensity}
-        color="#FFFFFF"
+        position={goldenMode ? goldenSunPos : lighting.keyPosition}
+        intensity={goldenMode ? 2.85 : lighting.keyIntensity}
+        color={goldenMode ? "#F9C79B" : "#FFFFFF"}
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
-        shadow-camera-left={-12}
-        shadow-camera-right={12}
+        shadow-camera-left={-13}
+        shadow-camera-right={13}
         shadow-camera-top={11}
         shadow-camera-bottom={-11}
         shadow-camera-near={1}
-        shadow-camera-far={42}
+        shadow-camera-far={44}
         shadow-bias={isCantilever ? -0.0003 : -0.0004}
-        shadow-normalBias={isCantilever ? 0.02 : 0.025}
-        shadow-radius={isCantilever ? 0.85 : 1.6}
+        shadow-normalBias={goldenMode ? 0.032 : isCantilever ? 0.02 : 0.025}
+        shadow-radius={goldenMode ? 2.8 : isCantilever ? 0.85 : 1.6}
       />
 
-      {/* Restrained cool-monochrome rim/fill so shaded elevations stay noticeably deeper than sunlit faces */}
+      {/* Cool plum-lavender bounce fill on shadow faces for rich warm-vs-cool depth */}
       <directionalLight
         position={lighting.fillPosition}
-        intensity={lighting.fillIntensity}
-        color="#E6E6E1"
+        intensity={goldenMode ? 0.65 : lighting.fillIntensity}
+        color={goldenMode ? "#A38294" : "#E6E6E1"}
       />
+
+      {bloomActive && <GoldenHourBloom />}
 
       {isDetail && (
         <OrbitControls

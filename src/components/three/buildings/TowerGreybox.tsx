@@ -5,6 +5,7 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { towerProject } from "@/data/projects/tower";
 import { scrollState } from "@/lib/scrollRef";
+import { isSoraGoldenMode } from "@/lib/themeScope";
 import { useSceneStore } from "@/store/useSceneStore";
 import type { Floor, UnitStatus } from "@/data/types";
 import {
@@ -12,6 +13,7 @@ import {
   type FacadeFloorState,
 } from "./TowerFacadeDetails";
 import { ScaleEntourage } from "../ScaleEntourage";
+import { SoraOneStreetscape } from "../SoraOneStreetscape";
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -148,6 +150,11 @@ export function TowerGreybox() {
   const isProjects = routeMode === "projects";
   const isAbout = routeMode === "about";
   const isContact = routeMode === "contact";
+  const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
+  const goldenMode = isSoraGoldenMode(routeMode, activeProjectSlug);
+  const slabColor = goldenMode ? "#EBDDD0" : "#ECECE7";
+  const podiumColor = goldenMode ? "#DFCEBE" : "#E0E0DA";
+  const edgeHex = goldenMode ? "#32212F" : lighting.edgeColor;
 
   // Pre-compute cumulative floor elevations and shared unit geometries
   const { floorSpecs, unitBoxGeo, unitEdgeGeo, planGeo, planAccentGeo, hatchTexture } =
@@ -418,7 +425,7 @@ export function TowerGreybox() {
           runtime.meshMat.opacity = 1;
           runtime.meshMat.depthWrite = true;
           runtime.meshMat.color.set(
-            spec.isPodium ? "#E0E0DA" : spec.isCrown ? "#F3F3F0" : "#ECECE7"
+            spec.isPodium ? podiumColor : spec.isCrown ? (goldenMode ? "#F4E8DC" : "#F3F3F0") : slabColor
           );
         }
         if (runtime.edgeMat) {
@@ -492,12 +499,12 @@ export function TowerGreybox() {
         runtime.meshMat.opacity = runtime.opacity;
         runtime.meshMat.depthWrite = !isAbove;
         if (isSelected) {
-          runtime.meshMat.color.set("#EFEFEA");
+          runtime.meshMat.color.set(goldenMode ? "#F4E8DC" : "#EFEFEA");
         } else if (isHovered && !isAbove) {
-          runtime.meshMat.color.set("#CFCFC9");
+          runtime.meshMat.color.set(goldenMode ? "#E3C8B2" : "#CFCFC9");
         } else {
           runtime.meshMat.color.set(
-            spec.isPodium ? "#E0E0DA" : spec.isCrown ? "#F3F3F0" : "#ECECE7"
+            spec.isPodium ? podiumColor : spec.isCrown ? (goldenMode ? "#F4E8DC" : "#F3F3F0") : slabColor
           );
         }
       }
@@ -689,6 +696,7 @@ export function TowerGreybox() {
       <TowerFacadeDetails
         floorSpecs={floorSpecs}
         floorStatesRef={floorStatesRef}
+        goldenMode={goldenMode}
       />
 
       {/* Interactive 3D unit massing blocks sitting atop the selected floor slice */}
@@ -713,7 +721,7 @@ export function TowerGreybox() {
                 key={unit.id}
                 position={[unit.slot.x, liftY + volH / 2, unit.slot.z]}
               >
-                {/* Thick solid black collar/frame beneath & around selected unit */}
+                {/* Thick solid collar/frame around selected unit (apricot rim + plum border in Golden Hour) */}
                 {active && (
                   <mesh
                     geometry={unitBoxGeo}
@@ -724,18 +732,18 @@ export function TowerGreybox() {
                       unit.slot.d + (isSelected ? 0.09 : 0.05),
                     ]}
                   >
-                    <meshBasicMaterial color="#0A0A0A" side={THREE.BackSide} />
+                    <meshBasicMaterial color={edgeHex} side={THREE.BackSide} />
                   </mesh>
                 )}
 
-                {/* Bold dark riser shadow plate underneath the elevated selected unit */}
+                {/* Riser shadow plate underneath elevated selected unit */}
                 {isSelected && (
                   <mesh
                     geometry={unitBoxGeo}
                     position={[0, -liftY - volH / 2 + 0.015, 0]}
                     scale={[unit.slot.w + 0.06, 0.03, unit.slot.d + 0.06]}
                   >
-                    <meshBasicMaterial color="#0A0A0A" />
+                    <meshBasicMaterial color={goldenMode ? "#F0A875" : "#0A0A0A"} />
                   </mesh>
                 )}
 
@@ -788,7 +796,7 @@ export function TowerGreybox() {
         </group>
       )}
 
-      {/* Urban context blocks — quiet, pale backdrop matching overcast sky */}
+      {/* Urban context blocks — warm hazy plum-cream backdrop in Golden Hour */}
       {contextMasses.map((ctx, idx) => (
         <group
           key={`ctx-${idx}`}
@@ -798,16 +806,27 @@ export function TowerGreybox() {
           visible={isDetail}
         >
           <mesh geometry={unitBoxGeo} receiveShadow>
-            <meshStandardMaterial color="#DCDCD7" roughness={0.98} metalness={0} />
+            <meshStandardMaterial
+              color={goldenMode ? "#C5AEB0" : "#DCDCD7"}
+              roughness={0.96}
+              metalness={0}
+            />
           </mesh>
           <lineSegments geometry={unitEdgeGeo}>
-            <lineBasicMaterial color={lighting.edgeColor} transparent opacity={0.09} />
+            <lineBasicMaterial
+              color={edgeHex}
+              transparent
+              opacity={goldenMode ? 0.14 : 0.09}
+            />
           </lineSegments>
         </group>
       ))}
 
       {/* Instanced abstract trees, entrance scale figures & subtle context window lines */}
       <ScaleEntourage contextMasses={contextMasses} />
+
+      {/* Golden Hour urban streetscape (Sora One ONLY: road, crosswalk, lamps, cars, reflecting pool) */}
+      {goldenMode && <SoraOneStreetscape />}
     </group>
   );
 }

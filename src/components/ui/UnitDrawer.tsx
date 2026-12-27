@@ -9,6 +9,7 @@ import { UnitPlanSvg } from "./UnitPlanSvg";
 
 interface UnitDrawerProps {
   floors: Floor[];
+  golden?: boolean;
 }
 
 function formatPrice(priceEgp: number): string {
@@ -45,7 +46,7 @@ function StatusLegend() {
  *   keeping the sliced 3D building clearly visible in the upper viewport during Peek.
  * Supports mutual hover & selection with the 3D unit volumes.
  */
-export function UnitDrawer({ floors }: UnitDrawerProps) {
+export function UnitDrawer({ floors, golden = false }: UnitDrawerProps) {
   const selectedFloorIndex = useSceneStore((s) => s.selectedFloorIndex);
   const selectedUnitId = useSceneStore((s) => s.selectedUnitId);
   const hoveredUnitId = useSceneStore((s) => s.hoveredUnitId);
@@ -98,7 +99,11 @@ export function UnitDrawer({ floors }: UnitDrawerProps) {
             }}
             onClick={() => selectUnit(unit.id, true)}
             className={`cursor-pointer p-4 transition-colors md:p-5 ${
-              highlighted ? "bg-white ring-2 ring-inset ring-ink" : "bg-paper hover:bg-white"
+              highlighted
+                ? golden
+                  ? "bg-[#F5EBE1] ring-2 ring-inset ring-[#32212F] border-l-4 border-l-[#F0A875]"
+                  : "bg-white ring-2 ring-inset ring-ink"
+                : "bg-paper hover:bg-white/80"
             }`}
           >
             <div className="flex flex-wrap items-start justify-between gap-2">

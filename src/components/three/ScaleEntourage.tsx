@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { scrollState } from "@/lib/scrollRef";
 import { useSceneStore } from "@/store/useSceneStore";
+import { isSoraGoldenMode } from "@/lib/themeScope";
 import type { ContextMass } from "@/data/types";
 
 interface ScaleEntourageProps {
@@ -68,6 +69,8 @@ const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
  */
 export function ScaleEntourage({ contextMasses }: ScaleEntourageProps) {
   const routeMode = useSceneStore((s) => s.routeMode);
+  const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
+  const isGolden = isSoraGoldenMode(routeMode, activeProjectSlug);
   const showFull = routeMode === "project-detail" || routeMode === "projects";
   const showQuiet = routeMode === "about" || routeMode === "contact";
 
@@ -125,12 +128,15 @@ export function ScaleEntourage({ contextMasses }: ScaleEntourageProps) {
 
   useFrame(() => {
     const p = showFull ? 1 : scrollState.smoothProgress;
-    // Scale entourage shows on Project Details, Projects lineup, and Home Ch03-04
-    const reveal = showQuiet ? 0 : showFull ? 1 : smoothstep(0.56, 0.84, p);
+    // In Golden Hour mode, SoraOneStreetscape renders the upgraded avenue, trees, cars & people
+    const reveal =
+      showQuiet || isGolden ? 0 : showFull ? 1 : smoothstep(0.56, 0.84, p);
 
     if (ctxLinesRef.current) {
-      ctxLinesRef.current.visible = reveal > 0.05;
-      ctxLinesRef.current.scale.set(1, Math.max(0.01, reveal), 1);
+      // Keep subtle context window lines visible on Sora One too
+      const ctxReveal = showQuiet ? 0 : showFull ? 1 : smoothstep(0.56, 0.84, p);
+      ctxLinesRef.current.visible = ctxReveal > 0.05;
+      ctxLinesRef.current.scale.set(1, Math.max(0.01, ctxReveal), 1);
     }
 
     if (trunkRef.current && crownRef.current) {

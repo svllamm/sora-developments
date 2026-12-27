@@ -18,6 +18,7 @@ const ROUTE_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const isSoraGolden = isHome || pathname === "/projects/sora-one";
   const activeChapter = useSceneStore((s) => s.activeChapter);
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -33,7 +34,13 @@ export function Navbar() {
       : pathname === href;
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-hairline bg-paper/90 backdrop-blur-sm">
+    <header
+      className={`fixed inset-x-0 top-0 z-40 border-b border-hairline backdrop-blur-md ${
+        isSoraGolden
+          ? "theme-sora-golden border-[#32212F]/20 bg-[#EBDDD0]/88 text-[#32212F]"
+          : "bg-paper/90"
+      }`}
+    >
       <div className="safe-px mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4">
         <Link
           href="/"
