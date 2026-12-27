@@ -38,13 +38,13 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
     <main className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-end pt-16 md:justify-center md:pt-20">
       <div className="safe-px safe-pb mx-auto w-full max-w-[1440px] md:pb-0">
         <div className="pointer-events-auto max-w-lg border border-ink bg-paper/95 p-4 backdrop-blur-sm md:p-8">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[14px] font-medium tracking-[0.12em] text-ink uppercase tabular-nums">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[14px] font-medium tracking-[0.1em] text-ink uppercase tabular-nums">
               Portfolio · {String(projects.length).padStart(2, "0")}{" "}
               {projects.length === 1 ? "Residence" : "Residences"}
             </p>
           </div>
-          <h1 className="font-display mt-1 text-[34px] leading-[0.95] text-ink md:mt-2 md:text-[clamp(2.75rem,5.5vw,4.5rem)]">
+          <h1 className="font-display mt-0.5 text-[30px] leading-[0.95] text-ink md:mt-2 md:text-[clamp(2.75rem,5.5vw,4.5rem)]">
             Selected developments.
           </h1>
           <p className="mt-2 hidden text-[14px] leading-relaxed text-ink-strong md:block md:mt-3">
@@ -54,7 +54,7 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
 
           <ul
             aria-label="Developments list"
-            className="mt-3 divide-y divide-hairline-strong border-y border-ink md:mt-5"
+            className="mt-2.5 divide-y divide-hairline-strong border-y border-ink md:mt-5"
           >
             {projects.map((project) => {
               const selected = project.slug === activeProject?.slug;
@@ -65,23 +65,23 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
                     onClick={() => handleSelect(project.slug)}
                     onPointerEnter={() => handleSelect(project.slug)}
                     aria-pressed={selected}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors md:gap-4 md:py-4 ${
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left transition-colors md:gap-4 md:py-4 ${
                       selected
                         ? "bg-ink text-white"
                         : "bg-transparent text-ink hover:bg-white"
                     }`}
                   >
-                    <div>
-                      <div className="text-[14px] font-medium tabular-nums">
+                    <div className="min-w-0">
+                      <div className="truncate text-[14px] font-medium tabular-nums">
                         {project.code} · {project.location}
                       </div>
-                      <div className="font-display text-[28px] leading-none md:text-[32px]">
+                      <div className="font-display text-[26px] leading-none md:text-[32px]">
                         {project.name}
                       </div>
                     </div>
                     <div className="shrink-0 text-right text-[14px] font-medium tabular-nums">
                       <div>{project.floors.length} Floors</div>
-                      <div>{project.status}</div>
+                      <div className="hidden md:block">{project.status}</div>
                     </div>
                   </button>
                 </li>
@@ -90,7 +90,7 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
           </ul>
 
           {activeProject && (
-            <div className="mt-3 flex flex-col gap-3 md:mt-5 md:gap-4">
+            <div className="mt-2.5 flex flex-col gap-2.5 md:mt-5 md:gap-4">
               <div className="grid grid-cols-3 gap-2 text-[14px] text-ink tabular-nums md:gap-3">
                 <div>
                   <div className="text-ink-strong">Height</div>
@@ -114,7 +114,7 @@ export function ProjectsView({ projects }: ProjectsViewProps) {
                   View project
                 </Link>
                 {projects.length > 1 && (
-                  <span className="text-[14px] font-medium text-ink">
+                  <span className="hidden text-[14px] font-medium text-ink md:inline">
                     Tap a row to preview
                   </span>
                 )}

@@ -9,8 +9,8 @@ import { CanvasErrorBoundary } from "./CanvasErrorBoundary";
 import { DevFpsCounter, PerfProbe } from "./DevFpsCounter";
 import { Plinth } from "./Plinth";
 import { SceneController } from "./SceneController";
-import { TowerGreybox } from "./buildings/TowerGreybox";
-import { towerProject } from "@/data/projects/tower";
+import { BuildingSwitch } from "./buildings/BuildingSwitch";
+import { getDefaultProject, getProjectBySlug } from "@/data";
 import { StaticFallback } from "@/components/ui/StaticFallback";
 
 const emptySubscribe = () => () => {};
@@ -35,6 +35,12 @@ export function PersistentCanvas() {
   const effectiveDpr = useSceneStore((s) => s.effectiveDpr);
   const maxDpr = useSceneStore((s) => s.maxDpr);
   const routeMode = useSceneStore((s) => s.routeMode);
+  const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
+
+  const activeProject =
+    routeMode === "projects" || routeMode === "project-detail"
+      ? getProjectBySlug(activeProjectSlug) ?? getDefaultProject()
+      : getDefaultProject();
 
   const applyHardwareProfile = useSceneStore((s) => s.applyHardwareProfile);
   const setReducedMotion = useSceneStore((s) => s.setReducedMotion);
@@ -160,10 +166,10 @@ export function PersistentCanvas() {
             >
               <SceneController />
               <Plinth
-                color={towerProject.lighting.plinthColor}
-                edgeColor={towerProject.lighting.edgeColor}
+                color={activeProject.lighting.plinthColor}
+                edgeColor={activeProject.lighting.edgeColor}
               />
-              <TowerGreybox />
+              <BuildingSwitch />
               {process.env.NODE_ENV === "development" && <PerfProbe />}
             </PerformanceMonitor>
           </Canvas>

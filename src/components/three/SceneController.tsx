@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import { towerProject } from "@/data/projects/tower";
+import { getDefaultProject, getProjectBySlug } from "@/data";
 import { scrollState, subscribeSceneInvalidate } from "@/lib/scrollRef";
 import { useSceneStore } from "@/store/useSceneStore";
 
@@ -71,6 +71,7 @@ function sampleKeyframes(
 export function SceneController() {
   const { invalidate, size } = useThree();
   const routeMode = useSceneStore((s) => s.routeMode);
+  const activeProjectSlug = useSceneStore((s) => s.activeProjectSlug);
   const selectedFloorIndex = useSceneStore((s) => s.selectedFloorIndex);
   const cameraResetNonce = useSceneStore((s) => s.cameraResetNonce);
   const sheetMode = useSceneStore((s) => s.sheetMode);
@@ -91,7 +92,12 @@ export function SceneController() {
   const isProjects = routeMode === "projects";
   const isAbout = routeMode === "about";
   const isContact = routeMode === "contact";
-  const { lighting, floors } = towerProject;
+
+  const activeProject =
+    isDetail || isProjects
+      ? getProjectBySlug(activeProjectSlug) ?? getDefaultProject()
+      : getDefaultProject();
+  const { lighting, floors } = activeProject;
 
   // Pre-compute each floor's top elevation for accurate top-angled focus framing
   const floorTopElevations = useMemo(() => {
@@ -125,11 +131,12 @@ export function SceneController() {
 
     if (isProjects) {
       // Right-shifted showcase on desktop beside project switcher;
-      // pulled back & lifted on portrait mobile so the ENTIRE 14-story tower sits above the compact card
-      const dist = isPortrait ? 1.82 : 1.04;
-      const rightOffset = isPortrait ? 0 : -2.35;
-      const targetY = isPortrait ? 0.55 : 2.85;
-      const basePos = new THREE.Vector3(8.8 * dist, (isPortrait ? 4.35 : 5.2) * dist, 11.2 * dist);
+      // pulled back & lifted firmly on portrait mobile so the ENTIRE building sits above the 2-row card
+      const isCantilever = activeProject.archetype === "cantilever";
+      const dist = isPortrait ? (isCantilever ? 2.48 : 2.18) : isCantilever ? 1.18 : 1.04;
+      const rightOffset = isPortrait ? 0 : isCantilever ? -2.65 : -2.35;
+      const targetY = isPortrait ? (isCantilever ? -1.15 : -0.45) : isCantilever ? 2.35 : 2.85;
+      const basePos = new THREE.Vector3(8.8 * dist, (isPortrait ? 3.85 : 5.2) * dist, 11.2 * dist);
       const baseTgt = new THREE.Vector3(0, targetY, 0);
       const fwdX = baseTgt.x - basePos.x;
       const fwdZ = baseTgt.z - basePos.z;
@@ -169,28 +176,30 @@ export function SceneController() {
     }
 
     if (selectedFloorIndex === null) {
-      const mobileDist = isPortrait ? 1.38 : 1.0;
-      desiredTarget.current.set(0, isPortrait ? 2.5 : 2.75, 0);
-      desiredPos.current.set(8.6 * mobileDist, 5.1 * mobileDist, 10.6 * mobileDist);
+      const isCantilever = activeProject.archetype === "cantilever";
+      const mobileDist = isPortrait ? (isCantilever ? 1.65 : 1.38) : isCantilever ? 1.18 : 1.0;
+      desiredTarget.current.set(0, isCantilever ? 2.25 : isPortrait ? 2.5 : 2.75, 0);
+      desiredPos.current.set(
+        8.6 * mobileDist,
+        (isCantilever ? 4.4 : 5.1) * mobileDist,
+        10.6 * mobileDist
+      );
     } else {
       const floor = floors[selectedFloorIndex];
       const topY = floorTopElevations[selectedFloorIndex] ?? 2.0;
       const offsetX = floor?.massing.offsetX ?? 0;
       const offsetZ = floor?.massing.offsetZ ?? 0;
+      const span = Math.max(floor?.massing.width ?? 3, floor?.massing.depth ?? 3);
+      const wideFactor = Math.max(1, span / 3.4);
 
-      // On mobile peek bottom sheet, aim lower so the full sliced floor floats in the upper half.
-      // On desktop with the right drawer open, shift focus slightly right along screen-X so the
-      // floor centers cleanly in the unobstructed canvas area.
-      const peekLiftOffset = isPortrait && sheetMode === "peek" ? 1.1 : 0;
-      const desktopDrawerOffset = !isPortrait && sheetMode !== "closed" ? 0.95 : 0;
+      const peekLiftOffset = isPortrait && sheetMode === "peek" ? 1.15 : 0;
+      const desktopDrawerOffset = !isPortrait && sheetMode !== "closed" ? 1.15 : 0;
 
-      // Pull back generously so the entire floor plate + all 4 units fit with breathing room
-      const dist = isPortrait ? 10.6 : 9.2;
+      const dist = (isPortrait ? 10.6 : 9.2) * wideFactor;
       const polar = THREE.MathUtils.degToRad(46);
       const azimuth = THREE.MathUtils.degToRad(36);
       const horiz = Math.sin(polar) * dist;
 
-      // Right vector perpendicular to azimuth so positive shift pushes the floor left away from drawer
       const rightX = Math.cos(azimuth);
       const rightZ = -Math.sin(azimuth);
 
@@ -214,6 +223,7 @@ export function SceneController() {
     isProjects,
     isAbout,
     isContact,
+    activeProject.archetype,
     selectedFloorIndex,
     cameraResetNonce,
     sheetMode,
@@ -230,7 +240,11 @@ export function SceneController() {
 
     if (isProjects || isAbout || isContact) {
       if (keyLightRef.current) {
-        keyLightRef.current.position.set(10, 14, 8);
+        keyLightRef.current.position.set(
+          lighting.keyPosition[0],
+          lighting.keyPosition[1],
+          lighting.keyPosition[2]
+        );
       }
       if (transitioningRef.current) {
         if (reducedMotion) {
@@ -267,7 +281,11 @@ export function SceneController() {
       const controls = controlsRef.current;
 
       if (keyLightRef.current) {
-        keyLightRef.current.position.set(10, 14, 8);
+        keyLightRef.current.position.set(
+          lighting.keyPosition[0],
+          lighting.keyPosition[1],
+          lighting.keyPosition[2]
+        );
       }
 
       if (transitioningRef.current) {
@@ -460,15 +478,15 @@ export function SceneController() {
         color="#FFFFFF"
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
-        shadow-camera-left={-9.5}
-        shadow-camera-right={9.5}
-        shadow-camera-top={9.5}
-        shadow-camera-bottom={-9.5}
+        shadow-camera-left={-12}
+        shadow-camera-right={12}
+        shadow-camera-top={11}
+        shadow-camera-bottom={-11}
         shadow-camera-near={1}
-        shadow-camera-far={34}
+        shadow-camera-far={38}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
-        shadow-radius={1.6}
+        shadow-radius={activeProject.archetype === "cantilever" ? 1.1 : 1.6}
       />
 
       {/* Restrained cool-monochrome rim/fill so shaded elevations stay noticeably deeper than sunlit faces */}
