@@ -1,0 +1,260 @@
+import type { Floor, Project, Unit, UnitPlanBox, UnitStatus } from "../types";
+
+const STANDARD_PLAN_1BR: UnitPlanBox[] = [
+  { x: 4, y: 4, w: 54, h: 42, label: "LIVING" },
+  { x: 60, y: 4, w: 36, h: 42, label: "BED" },
+  { x: 4, y: 48, w: 36, h: 24, label: "KITCHEN" },
+  { x: 42, y: 48, w: 24, h: 24, label: "BATH" },
+  { x: 68, y: 48, w: 28, h: 24, label: "DRESS" },
+  { x: 4, y: 74, w: 92, h: 22, label: "LOGGIA" },
+];
+
+const STANDARD_PLAN_2BR: UnitPlanBox[] = [
+  { x: 4, y: 4, w: 56, h: 40, label: "LIVING" },
+  { x: 62, y: 4, w: 34, h: 28, label: "MASTER" },
+  { x: 62, y: 34, w: 34, h: 26, label: "BED 02" },
+  { x: 4, y: 46, w: 32, h: 28, label: "DINING" },
+  { x: 38, y: 46, w: 22, h: 28, label: "BATH" },
+  { x: 62, y: 62, w: 34, h: 12, label: "ENSUITE" },
+  { x: 4, y: 76, w: 92, h: 20, label: "TERRACE" },
+];
+
+const STANDARD_PLAN_PENTHOUSE: UnitPlanBox[] = [
+  { x: 4, y: 4, w: 62, h: 38, label: "SALON" },
+  { x: 68, y: 4, w: 28, h: 38, label: "STUDY" },
+  { x: 4, y: 44, w: 30, h: 30, label: "MASTER" },
+  { x: 36, y: 44, w: 28, h: 30, label: "SUITE 02" },
+  { x: 66, y: 44, w: 30, h: 30, label: "SUITE 03" },
+  { x: 4, y: 76, w: 92, h: 20, label: "SKY TERRACE" },
+];
+
+const STATUS_CYCLE: UnitStatus[] = ["Available", "Reserved", "Sold", "Available"];
+
+function makeResidentialUnits(floorNumber: number, width: number, depth: number): Unit[] {
+  const halfW = width / 2;
+  const halfD = depth / 2;
+  const gap = 0.08;
+  const basePrice = 420_000 + floorNumber * 28_000;
+
+  const configs: Array<{
+    suffix: string;
+    type: string;
+    area: number;
+    beds: number;
+    baths: number;
+    exposure: Unit["exposure"];
+    mult: number;
+    slot: Unit["slot"];
+    plan: UnitPlanBox[];
+    statusOffset: number;
+  }> = [
+    {
+      suffix: "A",
+      type: "2BR Corner Residence",
+      area: 138,
+      beds: 2,
+      baths: 2,
+      exposure: "Corner",
+      mult: 1.24,
+      slot: { x: -halfW / 2 - gap / 2, z: -halfD / 2 - gap / 2, w: halfW - gap, d: halfD - gap },
+      plan: STANDARD_PLAN_2BR,
+      statusOffset: 0,
+    },
+    {
+      suffix: "B",
+      type: "1BR Gallery Suite",
+      area: 86,
+      beds: 1,
+      baths: 1,
+      exposure: "North",
+      mult: 0.92,
+      slot: { x: halfW / 2 + gap / 2, z: -halfD / 2 - gap / 2, w: halfW - gap, d: halfD - gap },
+      plan: STANDARD_PLAN_1BR,
+      statusOffset: 1,
+    },
+    {
+      suffix: "C",
+      type: "1BR Courtyard Suite",
+      area: 92,
+      beds: 1,
+      baths: 1,
+      exposure: "East",
+      mult: 0.96,
+      slot: { x: -halfW / 2 - gap / 2, z: halfD / 2 + gap / 2, w: halfW - gap, d: halfD - gap },
+      plan: STANDARD_PLAN_1BR,
+      statusOffset: 2,
+    },
+    {
+      suffix: "D",
+      type: "2BR Horizon Residence",
+      area: 146,
+      beds: 2,
+      baths: 2,
+      exposure: "South",
+      mult: 1.32,
+      slot: { x: halfW / 2 + gap / 2, z: halfD / 2 + gap / 2, w: halfW - gap, d: halfD - gap },
+      plan: STANDARD_PLAN_2BR,
+      statusOffset: 3,
+    },
+  ];
+
+  return configs.map((cfg) => ({
+    id: `sora-one-l${floorNumber}-${cfg.suffix.toLowerCase()}`,
+    code: `${floorNumber}${cfg.suffix}`,
+    type: cfg.type,
+    areaSqm: cfg.area,
+    bedrooms: cfg.beds,
+    bathrooms: cfg.baths,
+    exposure: cfg.exposure,
+    priceUsd: Math.round((basePrice * cfg.mult) / 5_000) * 5_000,
+    status: STATUS_CYCLE[(floorNumber + cfg.statusOffset) % STATUS_CYCLE.length],
+    slot: cfg.slot,
+    planRooms: cfg.plan,
+  }));
+}
+
+function buildTowerFloors(): Floor[] {
+  const floors: Floor[] = [
+    {
+      index: 0,
+      levelLabel: "L1",
+      name: "Ground Podium & Lobby",
+      massing: { width: 4.4, depth: 3.6, height: 0.52, isPodium: true },
+      units: [
+        {
+          id: "sora-one-l1-a",
+          code: "G1",
+          type: "Gallery Retail Pavilion",
+          areaSqm: 260,
+          bedrooms: 0,
+          bathrooms: 2,
+          exposure: "West",
+          priceUsd: 1_850_000,
+          status: "Reserved",
+          slot: { x: -1.1, z: 0, w: 2.0, d: 3.2 },
+          planRooms: [
+            { x: 4, y: 4, w: 92, h: 56, label: "GALLERY" },
+            { x: 4, y: 62, w: 44, h: 34, label: "ATRIUM" },
+            { x: 50, y: 62, w: 46, h: 34, label: "BACK OF HOUSE" },
+          ],
+        },
+        {
+          id: "sora-one-l1-b",
+          code: "G2",
+          type: "Residents Lobby & Concierge",
+          areaSqm: 210,
+          bedrooms: 0,
+          bathrooms: 2,
+          exposure: "East",
+          priceUsd: 0,
+          status: "Sold",
+          slot: { x: 1.1, z: 0, w: 2.0, d: 3.2 },
+          planRooms: [
+            { x: 4, y: 4, w: 92, h: 48, label: "RECEPTION" },
+            { x: 4, y: 54, w: 92, h: 42, label: "LOUNGE" },
+          ],
+        },
+      ],
+    },
+  ];
+
+  // Lower residential shaft (L2–L6)
+  for (let i = 1; i <= 5; i++) {
+    const level = i + 1;
+    floors.push({
+      index: i,
+      levelLabel: `L${level}`,
+      name: `Podium Residences ${level}`,
+      massing: { width: 3.1, depth: 2.6, height: 0.42 },
+      units: makeResidentialUnits(level, 3.1, 2.6),
+    });
+  }
+
+  // Mid tower setback (L7–L10)
+  for (let i = 6; i <= 9; i++) {
+    const level = i + 1;
+    floors.push({
+      index: i,
+      levelLabel: `L${level}`,
+      name: `Mid-Rise Residences ${level}`,
+      massing: { width: 2.8, depth: 2.35, height: 0.42, offsetX: 0.1 },
+      units: makeResidentialUnits(level, 2.8, 2.35),
+    });
+  }
+
+  // Upper tower setback (L11–L13)
+  for (let i = 10; i <= 12; i++) {
+    const level = i + 1;
+    floors.push({
+      index: i,
+      levelLabel: `L${level}`,
+      name: `Upper Sky Residences ${level}`,
+      massing: { width: 2.45, depth: 2.1, height: 0.44, offsetX: 0.15, offsetZ: -0.05 },
+      units: makeResidentialUnits(level, 2.45, 2.1),
+    });
+  }
+
+  // Crown penthouse (L14)
+  floors.push({
+    index: 13,
+    levelLabel: "L14",
+    name: "Penthouse Crown",
+    massing: { width: 2.05, depth: 1.75, height: 0.54, offsetX: 0.15, offsetZ: -0.05, isCrown: true },
+    units: [
+      {
+        id: "sora-one-l14-ph",
+        code: "PH1",
+        type: "Full-Floor Penthouse",
+        areaSqm: 342,
+        bedrooms: 3,
+        bathrooms: 4,
+        exposure: "Panoramic",
+        priceUsd: 4_600_000,
+        status: "Available",
+        slot: { x: 0, z: 0, w: 1.9, d: 1.6 },
+        planRooms: STANDARD_PLAN_PENTHOUSE,
+      },
+    ],
+  });
+
+  return floors;
+}
+
+export const towerProject: Project = {
+  slug: "sora-one",
+  code: "01",
+  name: "Sora One",
+  location: "New Cairo, East Axis",
+  year: "2027",
+  status: "Pre-Launch",
+  archetype: "tower",
+  tagline: "Precision stacked living distilled to plane, shadow, and proportion.",
+  summary:
+    "Fourteen residential levels rise from a grounded limestone podium with calibrated setbacks that frame daylight and cross-breeze across every floor plate.",
+  totalAreaSqm: "14,800 m²",
+  heightMeters: 54,
+  lighting: {
+    background: "#F4F4F2",
+    fog: "#F4F4F2",
+    fogNear: 18,
+    fogFar: 46,
+    keyIntensity: 2.25,
+    keyPosition: [9, 14, 7],
+    fillIntensity: 0.72,
+    fillPosition: [-8, 7, -6],
+    ambientIntensity: 0.42,
+    plinthColor: "#EAEAE6",
+    massColor: "#E2E2DE",
+    coreColor: "#262626",
+    edgeColor: "#141414",
+  },
+  floors: buildTowerFloors(),
+  contextMasses: [
+    { position: [-6.4, 0.55, -2.6], size: [2.8, 1.1, 2.2] },
+    { position: [-5.8, 0.9, 2.8], size: [2.1, 1.8, 2.4] },
+    { position: [6.0, 0.7, -3.2], size: [2.4, 1.4, 2.8] },
+    { position: [5.6, 0.42, 3.0], size: [3.2, 0.84, 1.8] },
+    { position: [0.4, 0.35, -6.2], size: [4.6, 0.7, 1.9] },
+    { position: [-2.4, 0.28, 6.0], size: [3.0, 0.56, 1.6] },
+  ],
+};
