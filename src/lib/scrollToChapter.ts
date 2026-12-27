@@ -17,9 +17,12 @@ export function scrollToChapter(index: number, reducedMotion: boolean): void {
     0,
     document.documentElement.scrollHeight - window.innerHeight
   );
-  const top = el
-    ? Math.min(maxScroll, Math.max(0, el.getBoundingClientRect().top + window.scrollY))
-    : Math.round(maxScroll * ([0, 1 / 3, 2 / 3, 1][index] ?? 0));
+  const top =
+    index === 3
+      ? maxScroll
+      : el
+      ? Math.min(maxScroll, Math.max(0, el.getBoundingClientRect().top + window.scrollY))
+      : Math.round(maxScroll * ([0, 1 / 3, 2 / 3, 1][index] ?? 0));
 
   if (activeLenis) {
     activeLenis.scrollTo(top, {

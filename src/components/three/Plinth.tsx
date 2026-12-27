@@ -64,7 +64,7 @@ export function Plinth({ color, edgeColor }: PlinthProps) {
       {/* Extended ground plane so soft shadows never clip abruptly */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.43, 0]} receiveShadow>
         <planeGeometry args={[90, 90]} />
-        <shadowMaterial transparent opacity={0.1} />
+        <shadowMaterial transparent opacity={0.18} />
       </mesh>
     </group>
   );

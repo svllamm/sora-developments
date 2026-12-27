@@ -11,6 +11,7 @@ import {
   TowerFacadeDetails,
   type FacadeFloorState,
 } from "./TowerFacadeDetails";
+import { ScaleEntourage } from "../ScaleEntourage";
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -688,7 +689,7 @@ export function TowerGreybox() {
         </group>
       )}
 
-      {/* Urban context greybox blocks */}
+      {/* Urban context blocks — quiet, pale backdrop matching overcast sky */}
       {contextMasses.map((ctx, idx) => (
         <group
           key={`ctx-${idx}`}
@@ -697,14 +698,17 @@ export function TowerGreybox() {
           }}
           visible={isDetail}
         >
-          <mesh geometry={unitBoxGeo} castShadow receiveShadow>
-            <meshStandardMaterial color="#DFDFDA" roughness={0.95} metalness={0} />
+          <mesh geometry={unitBoxGeo} receiveShadow>
+            <meshStandardMaterial color="#DCDCD7" roughness={0.98} metalness={0} />
           </mesh>
           <lineSegments geometry={unitEdgeGeo}>
-            <lineBasicMaterial color={lighting.edgeColor} transparent opacity={0.18} />
+            <lineBasicMaterial color={lighting.edgeColor} transparent opacity={0.09} />
           </lineSegments>
         </group>
       ))}
+
+      {/* Instanced abstract trees, entrance scale figures & subtle context window lines */}
+      <ScaleEntourage contextMasses={contextMasses} />
     </group>
   );
 }
