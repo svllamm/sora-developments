@@ -10,11 +10,19 @@ export function Navbar() {
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
 
   const jumpToChapter = (index: number) => {
+    const targetEl = document.getElementById(`chapter-${index}`);
+    if (targetEl) {
+      targetEl.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      return;
+    }
     const maxScroll = Math.max(
       0,
       document.documentElement.scrollHeight - window.innerHeight
     );
-    const ratios = [0, 0.42, 0.72, 1.0];
+    const ratios = [0, 1 / 3, 2 / 3, 1];
     window.scrollTo({
       top: Math.round(maxScroll * (ratios[index] ?? 0)),
       behavior: reducedMotion ? "auto" : "smooth",

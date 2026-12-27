@@ -77,17 +77,17 @@ export function DevFpsCounter() {
   return (
     <aside
       aria-label="Development performance monitor"
-      className="pointer-events-none fixed bottom-3 left-3 z-50 border border-ink bg-white/95 px-2.5 py-1.5 text-[14px] leading-tight text-ink tabular-nums"
+      className="pointer-events-none fixed top-[74px] right-3 z-50 border border-ink bg-white/95 px-2.5 py-1 text-[14px] leading-tight text-ink tabular-nums"
     >
-      <div className="flex items-center gap-2 font-medium">
-        <span>{readout.idle ? "IDLE (demand)" : `${readout.fps} FPS`}</span>
+      <div className="flex items-center gap-1.5 font-medium">
+        <span>{readout.idle ? "IDLE" : `${readout.fps} FPS`}</span>
         <span aria-hidden="true">·</span>
         <span>{deviceTier.toUpperCase()}</span>
         <span aria-hidden="true">·</span>
-        <span>DPR {effectiveDpr.toFixed(2)}</span>
+        <span>{effectiveDpr.toFixed(2)}x</span>
       </div>
-      <div className="mt-0.5 text-[14px] text-ink-strong">
-        {readout.calls} calls · {readout.triangles} tris · {perfStatus}
+      <div className="text-[14px] text-ink-strong">
+        {readout.calls}c · {readout.triangles}t · {perfStatus}
       </div>
     </aside>
   );

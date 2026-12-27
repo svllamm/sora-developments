@@ -17,26 +17,26 @@ const HOME_KEYFRAMES: CameraKeyframe[] = [
   // Chapter 0 — Plan (nearly top-down reading of the 2D floorplan)
   {
     progress: 0.0,
-    position: new THREE.Vector3(0.05, 13.8, 2.35),
+    position: new THREE.Vector3(0.05, 14.2, 2.35),
     target: new THREE.Vector3(0.0, 0.0, 0.35),
   },
   // Chapter 1 — Extrusion (sweeping 3/4 orbit as floors stack upward)
   {
-    progress: 0.42,
-    position: new THREE.Vector3(8.6, 5.2, 8.8),
-    target: new THREE.Vector3(0.0, 2.15, 0.0),
+    progress: 0.33,
+    position: new THREE.Vector3(9.4, 5.5, 9.6),
+    target: new THREE.Vector3(0.0, 2.25, 0.0),
   },
-  // Chapter 2 — Massing & Context (opposite elevated 3/4 revealing setbacks & urban blocks)
+  // Chapter 2 — Massing & Context (wide elevated 3/4 so crown never clips under navbar)
   {
-    progress: 0.72,
-    position: new THREE.Vector3(-8.4, 6.2, 9.6),
-    target: new THREE.Vector3(0.1, 2.65, 0.0),
+    progress: 0.67,
+    position: new THREE.Vector3(-10.2, 7.2, 12.6),
+    target: new THREE.Vector3(0.0, 2.95, 0.0),
   },
-  // Chapter 3 — Horizon & CTA (calm architectural hero view with clean left/right room)
+  // Chapter 3 — Horizon & CTA (calm hero framing with generous breathing room)
   {
     progress: 1.0,
-    position: new THREE.Vector3(7.9, 3.9, 11.2),
-    target: new THREE.Vector3(0.25, 2.85, 0.0),
+    position: new THREE.Vector3(8.8, 4.4, 12.4),
+    target: new THREE.Vector3(0.2, 2.8, 0.0),
   },
 ];
 
@@ -115,18 +115,24 @@ export function SceneController() {
 
     const p = scrollState.smoothProgress;
 
-    // Update integer chapter readout only when crossing chapter thresholds
+    // Update integer chapter readout aligned with the 4 equal 100dvh chapters
     const nextChapter: 0 | 1 | 2 | 3 =
-      p < 0.25 ? 0 : p < 0.6 ? 1 : p < 0.85 ? 2 : 3;
+      p < 0.2 ? 0 : p < 0.52 ? 1 : p < 0.84 ? 2 : 3;
     setActiveChapter(nextChapter);
 
     sampleKeyframes(HOME_KEYFRAMES, p, desiredPos.current, desiredTarget.current);
 
-    // Pull camera back gently on portrait mobile viewports to keep full massing framed
+    // Pull camera back on portrait mobile and lower target slightly near the end
+    // so the full tower floats clearly above the bottom editorial CTA card
     const aspect = state.size.width / Math.max(1, state.size.height);
     if (aspect < 0.85) {
-      const mobileScale = THREE.MathUtils.clamp(1.0 + (0.85 - aspect) * 1.15, 1.0, 1.52);
-      desiredPos.current.sub(desiredTarget.current).multiplyScalar(mobileScale).add(desiredTarget.current);
+      const mobileScale = THREE.MathUtils.clamp(1.08 + (0.85 - aspect) * 1.15, 1.08, 1.62);
+      const bottomOffset = THREE.MathUtils.smoothstep(p, 0.55, 1.0) * 1.35;
+      desiredTarget.current.y -= bottomOffset;
+      desiredPos.current
+        .sub(desiredTarget.current)
+        .multiplyScalar(mobileScale)
+        .add(desiredTarget.current);
     }
 
     if (reducedMotion || !initialized.current) {
@@ -184,14 +190,15 @@ export function SceneController() {
         color="#FFFFFF"
         castShadow={shadowMapSize > 0}
         shadow-mapSize={[shadowMapSize || 1024, shadowMapSize || 1024]}
-        shadow-camera-left={-11}
-        shadow-camera-right={11}
-        shadow-camera-top={11}
-        shadow-camera-bottom={-11}
+        shadow-camera-left={-9.5}
+        shadow-camera-right={9.5}
+        shadow-camera-top={9.5}
+        shadow-camera-bottom={-9.5}
         shadow-camera-near={1}
-        shadow-camera-far={36}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
+        shadow-camera-far={34}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.04}
+        shadow-radius={2}
       />
 
       <directionalLight
